@@ -1,0 +1,47 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email == "zaradigitalseva@gmail.com";
+    }
+
+    function isShopOwner(shopId) {
+      return signedIn() && request.auth.uid == shopId;
+    }
+
+    function shopIsApproved(shopId) {
+      return isShopOwner(shopId)
+        && exists(/databases/$(database)/documents/shops/$(shopId))
+        && get(/databases/$(database)/documents/shops/$(shopId)).data.status == "APPROVED";
+    }
+
+    match /shops/{shopId} {
+      // Super Admin can see every registration; owners can see only their own.
+      allow get, list: if isAdmin() || isShopOwner(shopId);
+
+      // A signed-in user may create only their own pending registration.
+      allow create: if isAdmin() || (
+        isShopOwner(shopId)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == "PENDING"
+      );
+
+      // Only Super Admin can approve, reject, suspend or remove shops.
+      allow update, delete: if isAdmin();
+
+      // Private data belonging to this shop: bills, customers, products, etc.
+      match /{document=**} {
+        allow read, write: if isAdmin() || shopIsApproved(shopId);
+      }
+    }
+
+    // All other collections are denied unless rules are added explicitly.
+  }
+}

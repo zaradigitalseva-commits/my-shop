@@ -19,7 +19,8 @@ service cloud.firestore {
     function shopIsApproved(shopId) {
       return isShopOwner(shopId)
         && exists(/databases/$(database)/documents/shops/$(shopId))
-        && get(/databases/$(database)/documents/shops/$(shopId)).data.status == "APPROVED"\n        && get(/databases/$(database)/documents/shops/$(shopId)).data.expiresAt > request.time;
+        && get(/databases/$(database)/documents/shops/$(shopId)).data.status == "APPROVED"
+        && get(/databases/$(database)/documents/shops/$(shopId)).data.expiresAt > request.time;
     }
 
     match /shops/{shopId} {

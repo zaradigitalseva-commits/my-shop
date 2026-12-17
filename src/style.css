@@ -115,3 +115,76 @@ footer{text-align:center;color:#7c83a5;padding:24px 16px;font-size:12px}
  .bill-amount{text-align:left}
  .section-head{flex-direction:column}
 }
+
+
+/* MY SHOP app-like visual refresh: presentation only */
+:root{color-scheme:light;--shadow-soft:0 12px 30px rgba(49,46,129,.09)}
+body{background:radial-gradient(ellipse at 0% 0%,#dbeafe 0,transparent 32%),radial-gradient(ellipse at 100% 8%,#fce7f3 0,transparent 28%),linear-gradient(180deg,#f8faff,#f2f5ff)}
+header{background:linear-gradient(110deg,#1e3a8a 0%,#4f46e5 48%,#9333ea 100%);border-bottom:1px solid #ffffff35}
+.logo{border-radius:14px;background:linear-gradient(145deg,#fde68a,#fb923c);box-shadow:0 5px 16px #11182740}
+.app main{padding-bottom:12px}
+.card,.welcome{box-shadow:var(--shadow-soft);border-color:#e0e7ff}
+.card{background:linear-gradient(155deg,#fff 0%,#fcfcff 100%)}
+.card h2{display:flex;align-items:center;gap:9px}
+.section-head{padding:8px 2px}
+.section-head h1,.form-card h1{color:#25215f}
+.stat{box-shadow:0 8px 22px #312e8110;transition:transform .2s,box-shadow .2s}
+.stat:hover{transform:translateY(-3px);box-shadow:0 13px 28px #312e811b}
+.stat:nth-child(1){background:linear-gradient(145deg,#fff,#eef2ff);border-color:#c7d2fe}
+.stat:nth-child(1) strong{color:#4338ca}
+.stat:nth-child(2) strong{color:#0284c7}
+.stat:nth-child(3) strong{color:#059669}
+.stat:nth-child(4) strong{color:#ea580c}
+.btn{border-radius:12px;min-height:39px;letter-spacing:.005em}
+.primary{background:linear-gradient(120deg,#4f46e5,#7c3aed);color:#fff}
+.ghost{background:linear-gradient(120deg,#e0f2fe,#dbeafe);color:#1d4ed8;border:1px solid #bfdbfe}
+.danger{background:linear-gradient(120deg,#ffe4e6,#fecdd3);color:#be123c;border:1px solid #fda4af}
+.tabs{background:linear-gradient(110deg,#eef2ff,#f5f3ff);border-color:#ddd6fe;box-shadow:inset 0 1px 2px #4338ca0b}
+.tabs button{border:1px solid transparent;transition:all .18s ease}
+.tabs button:not(.active):hover{background:#fff;color:#4338ca;border-color:#ddd6fe}
+.tabs button.active{background:linear-gradient(120deg,#4338ca,#7c3aed);box-shadow:0 6px 15px #4f46e545}
+input,select{border-color:#d8def0;background:#fff;border-radius:12px}
+input:hover,select:hover{border-color:#a5b4fc}
+.form-grid label{color:#37376d}
+.form-grid input,.form-grid select{min-height:46px}
+.table-wrap{box-shadow:0 5px 18px #312e8108}
+th{background:linear-gradient(100deg,#eef2ff,#f5f3ff);color:#4338ca}
+tbody tr:nth-child(even){background:#fcfcff}
+.actions .btn{margin:2px}
+.bill-row{padding:18px 0}
+.bill-row>div:first-child b{color:#27245f}
+.bill-amount{display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+.bill-amount>b{font-size:19px;color:#312e81}
+.bill-amount small{margin:0}
+.link-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 12px;margin:2px 0;border-radius:10px;border:1px solid #dbeafe;background:#eff6ff;color:#1d4ed8;font-size:12px;box-shadow:0 3px 8px #1e40af0d;transition:all .18s ease}
+.link-btn:hover{background:#dbeafe;text-decoration:none;transform:translateY(-1px)}
+.bill-amount .link-btn:nth-of-type(1){background:#eef2ff;color:#4338ca;border-color:#c7d2fe}
+.bill-amount .link-btn:nth-of-type(2){background:#dcfce7;color:#15803d;border-color:#bbf7d0}
+.bill-amount .link-btn:nth-of-type(3){background:#fff7ed;color:#c2410c;border-color:#fed7aa}
+.bill-amount .link-btn:nth-of-type(4){background:#fee2e2;color:#be123c;border-color:#fecdd3}
+.bill-amount .link-btn:last-child{background:linear-gradient(120deg,#059669,#10b981);color:white;border-color:#059669}
+.payment-history{width:100%;margin:6px 0;padding:10px 12px;border-radius:12px;background:linear-gradient(110deg,#ecfdf5,#f0fdf4);border:1px solid #bbf7d0;color:#166534;text-align:right}
+.payment-history small{display:block;color:#166534;line-height:1.6}
+.payment-history small:first-child{margin-bottom:3px}
+.customer-select{box-shadow:0 4px 12px #312e8108;transition:all .18s}
+.customer-select:hover{transform:translateY(-1px);box-shadow:0 8px 18px #312e8112}
+.customer-bills{background:linear-gradient(110deg,#f5f3ff,#faf5ff);border-left-color:#8b5cf6}
+.bill-preview{background:linear-gradient(110deg,#dbeafe,#ede9fe);border-color:#c4b5fd}
+.alert{box-shadow:0 5px 16px #312e8108}
+.success{background:linear-gradient(110deg,#ecfdf5,#dcfce7)}
+.error{background:linear-gradient(110deg,#fff1f2,#ffe4e6)}
+footer{color:#64748b;border-top:1px solid #e5e7eb;background:#ffffff80;margin-top:18px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #a5b4fc;outline-offset:2px}
+@media(max-width:760px){
+ .bill-amount{align-items:flex-start;width:100%;min-width:0}
+ .bill-amount .link-btn{width:100%;min-height:39px}
+ .payment-history{text-align:left}
+ .tabs{padding:6px;gap:6px}
+ .tabs button{padding:10px 13px}
+}
+@media(max-width:420px){
+ .brand{gap:9px}
+ .logo{width:40px;height:40px}
+ .bill-row{padding:16px 0}
+ .stat{min-height:94px}
+}

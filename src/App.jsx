@@ -69,8 +69,8 @@ export default function App(){
  async function createBill(e){e.preventDefault();setBusy(true);setError("");try{
  const rows=billItems.map(x=>{const p=products.find(y=>y.id===x.productId);const qty=Number(x.qty);if(!p)throw new Error("हर पंक्ति में सामान चुनें।");if(!Number.isFinite(qty)||qty<=0)throw new Error("मात्रा शून्य से अधिक होनी चाहिए।");const unit=productUnit(p),qtyUnit=x.qtyUnit||defaultQtyUnit(p),baseQty=qtyBase(p,qty,qtyUnit),price=Number(p.salePrice||0);return {productId:p.id,itemName:p.name,qty,unit,qtyUnit,billUnit:billQtyLabel(p,qtyUnit),baseQty,price,costPrice:Number(p.purchasePrice)>0?Number(p.purchasePrice):null,amount:baseQty*price};});
  if(!bill.customerName.trim()||!bill.customerMobile.trim()||!rows.length)throw new Error("ग्राहक का नाम और मोबाइल भरें।");
- const discount=Number(bill.discount||0),total=Math.max(0,rows.reduce((a,x)=>a+x.amount,0)-discount),paid=Number(bill.paid||0);
- if(!Number.isFinite(discount)||discount<0||!Number.isFinite(paid)||paid<0||paid>total)throw new Error("छूट या जमा भुगतान सही भरें।");
+ const discount=Number(bill.discount||0),gross=rows.reduce((a,x)=>a+x.amount,0),total=gross-discount,paid=Number(bill.paid||0);
+ if(!Number.isFinite(discount)||discount<0||discount>gross||!Number.isFinite(paid)||paid<0||paid>total)throw new Error("छूट कुल सामान की कीमत से अधिक नहीं हो सकती और जमा भुगतान सही होना चाहिए।");
  const billRef=doc(collection(db,"shops",user.uid,"bills")),counterRef=doc(db,"shops",user.uid,"counters","bill-number");
  await runTransaction(db,async tx=>{
    const counterSnap=await tx.get(counterRef);
@@ -102,7 +102,7 @@ export default function App(){
    const edited=editDraft.items.map(row=>{const p=products.find(x=>x.id===row.productId);if(!p)throw new Error("हर पंक्ति में सामान चुनें।");const qty=Number(row.qty),price=Number(row.price),qtyUnit=row.qtyUnit||defaultQtyUnit(p);if(!Number.isFinite(qty)||qty<=0||!Number.isFinite(price)||price<0)throw new Error("मात्रा शून्य से अधिक और दर शून्य या उससे अधिक होनी चाहिए।");const baseQty=qtyBase(p,qty,qtyUnit);const old=editingBill.items?.find(x=>x.productId===p.id);return {productId:p.id,itemName:p.name,qty,unit:productUnit(p),qtyUnit,billUnit:billQtyLabel(p,qtyUnit),baseQty,price,costPrice:old?.costPrice??(Number(p.purchasePrice)>0?Number(p.purchasePrice):null),amount:baseQty*price};});
    if(!editDraft.customerName.trim()||!editDraft.customerMobile.trim()||!edited.length)throw new Error("ग्राहक का नाम, मोबाइल और कम से कम एक सामान जरूरी है।");
    const discount=Number(editDraft.discount||0),gross=edited.reduce((sum,x)=>sum+x.amount,0),total=Math.max(0,gross-discount),paid=Number(editingBill.paid||0);
-   if(!Number.isFinite(discount)||discount<0||total<paid)throw new Error("छूट सही रखें और नया कुल जमा भुगतान से कम न हो।");
+   if(!Number.isFinite(discount)||discount<0||discount>gross||total<paid)throw new Error("छूट कुल सामान की कीमत से अधिक नहीं हो सकती और नया कुल जमा भुगतान से कम नहीं होना चाहिए।");
    await runTransaction(db,async tx=>{
     const billRef=doc(db,"shops",user.uid,"bills",editingBill.id),snap=await tx.get(billRef);if(!snap.exists())throw new Error("बिल नहीं मिला।");
     const current=snap.data(),oldItems=Array.isArray(current.items)&&current.items.length?current.items:(current.productId?[{productId:current.productId,itemName:current.itemName||"सामान",baseQty:Number(current.baseQty||0)}]:[]);

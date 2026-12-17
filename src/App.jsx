@@ -54,7 +54,7 @@ export default function App(){
    for(const group of productGroups){const productRef=doc(db,"shops",user.uid,"products",group.productId);productSnaps.push({row:group,ref:productRef,snap:await tx.get(productRef)});}
    const next=Number(counterSnap.exists()?counterSnap.data().lastNumber||0:0)+1;
    for(const x of productSnaps){if(!x.snap.exists())throw new Error("चुना हुआ सामान स्टॉक में नहीं मिला।");const available=Number(x.snap.data().stock||0);if(available<x.row.baseQty)throw new Error(x.row.itemName+" का स्टॉक कम है। उपलब्ध: "+available+" "+(UNIT_CONFIG[x.row.unit]?.stock||"पीस")); }
-   for(const x of productSnaps)tx.update(x.ref,{stock:Number(x.snap.data().stock||0)-x.row.baseQty,updatedAt:serverTimestamp()});
+   for(const x of productSnaps){const oldStock=Number(x.snap.data().stock||0),newStock=oldStock-x.row.baseQty,ledgerRef=doc(collection(db,"shops",user.uid,"stockMovements"));tx.update(x.ref,{stock:newStock,updatedAt:serverTimestamp()});tx.set(ledgerRef,{productId:x.row.productId,productName:x.row.itemName,unit:x.row.unit,oldStock,newStock,delta:-x.row.baseQty,reason:"SALE",billId:billRef.id,billNo:String(next).padStart(4,"0"),createdAt:serverTimestamp(),createdBy:user.uid});}
    const billNo=String(next).padStart(4,"0");
    tx.set(counterRef,{lastNumber:next,updatedAt:serverTimestamp()});
    tx.set(billRef,{billNo,customerName:bill.customerName.trim(),customerMobile:bill.customerMobile.trim(),items:rows,itemName:rows.map(x=>x.itemName).join(", "),qty:rows.reduce((a,x)=>a+x.qty,0),price:rows[0]?.price||0,discount,total,paid,due:total-paid,paymentHistory:paid>0?[{amount:paid,paidAt:new Date(),recordedBy:user.uid}]:[],createdAt:serverTimestamp(),createdBy:user.uid});

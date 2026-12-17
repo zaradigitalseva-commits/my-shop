@@ -121,12 +121,12 @@ export default function App(){
  }
  async function removeBill(b){
   const oldItems=Array.isArray(b.items)&&b.items.length?b.items:(b.productId?[{productId:b.productId,itemName:b.itemName||"सामान",baseQty:Number(b.baseQty)}]:[]);
-  if(!oldItems.length||oldItems.some(x=>!x.productId||!Number.isFinite(Number(x.baseQty)))){setError("इस पुराने बिल में सामान का पूरा स्टॉक रिकॉर्ड नहीं है। गलत स्टॉक वापस जोड़ने से बचाने के लिए Delete उपलब्ध नहीं है।");return;}
+  if(!oldItems.length||oldItems.some(x=>!x.productId||!Number.isFinite(Number(x.baseQty))||Number(x.baseQty)<=0)){setError("इस पुराने बिल में सामान की मात्रा का पूरा और सही स्टॉक रिकॉर्ड नहीं है। गलत स्टॉक वापस जोड़ने से बचाने के लिए Delete उपलब्ध नहीं है।");return;}
   if(Number(b.paid||0)>0||(Array.isArray(b.paymentHistory)&&b.paymentHistory.length>0)){setError("इस बिल में भुगतान दर्ज है। भुगतान इतिहास सुरक्षित रखने के लिए इसे Delete नहीं किया जा सकता। जरूरत हो तो बिल Edit करें।");return;}if(!window.confirm("बिल हटाने पर इस बिल के सभी सामान स्टॉक में वापस जुड़ेंगे। यह कार्रवाई वापस नहीं होगी। क्या जारी रखें?"))return;
   try{await runTransaction(db,async tx=>{
    const billRef=doc(db,"shops",user.uid,"bills",b.id),billSnap=await tx.get(billRef);if(!billSnap.exists())throw new Error("बिल पहले ही हटाया जा चुका है।");
    const current=billSnap.data(),items=Array.isArray(current.items)&&current.items.length?current.items:(current.productId?[{productId:current.productId,itemName:current.itemName||"सामान",baseQty:Number(current.baseQty)}]:[]);
-   if(!items.length||items.some(x=>!x.productId||!Number.isFinite(Number(x.baseQty))))throw new Error("बिल का स्टॉक रिकॉर्ड अधूरा है।");
+   if(!items.length||items.some(x=>!x.productId||!Number.isFinite(Number(x.baseQty))||Number(x.baseQty)<=0))throw new Error("बिल का स्टॉक रिकॉर्ड अधूरा या गलत है; कोई बदलाव नहीं किया गया।");
    const groups=new Map();for(const x of items){const a=groups.get(x.productId)||{productId:x.productId,name:x.itemName||"सामान",qty:0};a.qty+=Number(x.baseQty||0);groups.set(x.productId,a);}
    const refs=[];for(const a of groups.values()){const ref=doc(db,"shops",user.uid,"products",a.productId);refs.push({a,ref,snap:await tx.get(ref)});}
    for(const x of refs)if(!x.snap.exists())throw new Error(x.a.name+" नहीं मिला; बिल सुरक्षित रखा गया है।");

@@ -66,41 +66,48 @@ export default function App(){
  setBill({customerName:"",customerMobile:"",discount:"0",paid:"0"});setBillItems([{productId:"",qty:"1",qtyUnit:""}]);setNotice("बिल सेव हो गया। स्टॉक कम कर दिया गया।");setTab("bills");
  }catch(e){setError(e.message);}finally{setBusy(false);}}
  async function editBill(b){
-  if(!b.productId||!Number.isFinite(Number(b.baseQty))||Number(b.qty)<=0){setError("यह पुराना बिल स्टॉक के सामान से जुड़ा नहीं है। हिसाब सुरक्षित रखने के लिए इसे Edit नहीं किया जा सकता।");return;}
-  const itemName=window.prompt("सामान / सेवा का नाम",b.itemName||"");if(itemName===null)return;
-  const qtyRaw=window.prompt("मात्रा",String(b.qty||1));if(qtyRaw===null)return;const qty=Number(qtyRaw);
-  if(!Number.isFinite(qty)||qty<=0){setError("मात्रा सही भरें।");return;}
-  const priceRaw=window.prompt("एक की कीमत (₹)",String(b.price||0));if(priceRaw===null)return;const price=Number(priceRaw);
-  if(!Number.isFinite(price)||price<0){setError("कीमत सही भरें।");return;}
-  const discountRaw=window.prompt("छूट (₹)",String(b.discount||0));if(discountRaw===null)return;const discount=Number(discountRaw);
-  if(!Number.isFinite(discount)||discount<0){setError("छूट सही भरें।");return;}
-  const total=Math.max(0,qty*price-discount);if(total<Number(b.paid||0)){setError("नया बिल कुल जमा भुगतान से कम नहीं हो सकता।");return;}
-  const nextBaseQty=Number(b.baseQty)*(qty/Number(b.qty)),delta=nextBaseQty-Number(b.baseQty);
+  const originalItems=Array.isArray(b.items)&&b.items.length?b.items:(b.productId?[{productId:b.productId,itemName:b.itemName||"सामान",qty:Number(b.qty||1),unit:b.unit||"piece",qtyUnit:b.qtyUnit||"",billUnit:b.billUnit||"",baseQty:Number(b.baseQty),price:Number(b.price||0),amount:Number(b.total||0)}]:[]);
+  if(!originalItems.length||originalItems.some(x=>!x.productId||!Number.isFinite(Number(x.baseQty))||Number(x.baseQty)<0)){setError("इस पुराने बिल में सामान का पूरा स्टॉक रिकॉर्ड नहीं है। स्टॉक गलत होने से बचाने के लिए Edit उपलब्ध नहीं है।");return;}
+  const edited=[];
+  for(let i=0;i<originalItems.length;i++){
+   const x=originalItems[i],q=window.prompt((i+1)+". "+(x.itemName||"सामान")+" — नई मात्रा",String(x.qty||1));if(q===null)return;
+   const qty=Number(q);if(!Number.isFinite(qty)||qty<=0){setError("हर सामान की मात्रा शून्य से अधिक होनी चाहिए।");return;}
+   const p=window.prompt((i+1)+". "+(x.itemName||"सामान")+" — नई दर (₹)",String(x.price||0));if(p===null)return;
+   const price=Number(p);if(!Number.isFinite(price)||price<0){setError("सामान की कीमत सही भरें।");return;}
+   const ratio=Number(x.qty)>0?Number(x.baseQty)/Number(x.qty):0;
+   edited.push({...x,qty,price,baseQty:qty*ratio,amount:qty*ratio*price});
+  }
+  const discountRaw=window.prompt("छूट (₹)",String(b.discount||0));if(discountRaw===null)return;
+  const discount=Number(discountRaw),total=Math.max(0,edited.reduce((s,x)=>s+Number(x.amount||0),0)-discount),paid=Number(b.paid||0);
+  if(!Number.isFinite(discount)||discount<0||total<paid){setError("छूट सही रखें और नया कुल जमा भुगतान से कम न हो।");return;}
   try{await runTransaction(db,async tx=>{
-   const billRef=doc(db,"shops",user.uid,"bills",b.id),productRef=doc(db,"shops",user.uid,"products",b.productId);
-   const billSnap=await tx.get(billRef),productSnap=await tx.get(productRef);
-   if(!billSnap.exists()||!productSnap.exists())throw new Error("बिल या संबंधित सामान नहीं मिला।");
-   const currentBill=billSnap.data(),currentBase=Number(currentBill.baseQty);
-   if(!Number.isFinite(currentBase)||Number(currentBill.qty)<=0)throw new Error("बिल का पुराना स्टॉक हिसाब उपलब्ध नहीं है।");
-   const adjustedBase=currentBase*(qty/Number(currentBill.qty)),stock=Number(productSnap.data().stock||0)- (adjustedBase-currentBase);
-   if(stock<0)throw new Error("स्टॉक कम है। इस बदलाव के लिए पर्याप्त स्टॉक उपलब्ध नहीं है।");
-   tx.update(productRef,{stock,updatedAt:serverTimestamp()});
-   tx.update(billRef,{itemName:itemName.trim(),qty,price,discount,baseQty:adjustedBase,total,due:total-Number(currentBill.paid||0),updatedAt:serverTimestamp()});
-  });setNotice("बिल और स्टॉक दोनों अपडेट हो गए।");}catch(e){setError(e.message);}
+   const billRef=doc(db,"shops",user.uid,"bills",b.id),billSnap=await tx.get(billRef);
+   if(!billSnap.exists())throw new Error("बिल नहीं मिला।");
+   const current=billSnap.data(),oldItems=Array.isArray(current.items)&&current.items.length?current.items:(current.productId?[{productId:current.productId,itemName:current.itemName||"सामान",baseQty:Number(current.baseQty||0),unit:current.unit||"piece"}]:[]);
+   if(!oldItems.length||oldItems.some(x=>!x.productId||!Number.isFinite(Number(x.baseQty))))throw new Error("बिल का पुराना स्टॉक रिकॉर्ड अधूरा है।");
+   const changes=new Map();
+   for(const x of oldItems){const a=changes.get(x.productId)||{productId:x.productId,name:x.itemName||"सामान",oldQty:0,newQty:0};a.oldQty+=Number(x.baseQty||0);changes.set(x.productId,a);}
+   for(const x of edited){const a=changes.get(x.productId)||{productId:x.productId,name:x.itemName||"सामान",oldQty:0,newQty:0};a.newQty+=Number(x.baseQty||0);changes.set(x.productId,a);}
+   const refs=[];for(const a of changes.values()){const ref=doc(db,"shops",user.uid,"products",a.productId);refs.push({a,ref,snap:await tx.get(ref)});}
+   for(const x of refs){if(!x.snap.exists())throw new Error(x.a.name+" का सामान स्टॉक में नहीं मिला।");const next=Number(x.snap.data().stock||0)+x.a.oldQty-x.a.newQty;if(next<0)throw new Error(x.a.name+" का स्टॉक कम है।");}
+   for(const x of refs){const oldStock=Number(x.snap.data().stock||0),newStock=oldStock+x.a.oldQty-x.a.newQty;if(newStock!==oldStock){const ledgerRef=doc(collection(db,"shops",user.uid,"stockMovements"));tx.update(x.ref,{stock:newStock,updatedAt:serverTimestamp()});tx.set(ledgerRef,{productId:x.a.productId,productName:x.snap.data().name||x.a.name,unit:productUnit(x.snap.data()),oldStock,newStock,delta:newStock-oldStock,reason:"BILL_EDIT",billId:b.id,billNo:current.billNo||"",createdAt:serverTimestamp(),createdBy:user.uid});}}
+   tx.update(billRef,{items:edited,itemName:edited.map(x=>x.itemName).join(", "),qty:edited.reduce((s,x)=>s+x.qty,0),price:edited[0]?.price||0,discount,total,due:Math.max(0,total-paid),updatedAt:serverTimestamp()});
+  });setNotice("बिल के सभी सामान, रकम और स्टॉक हिस्ट्री अपडेट हो गई।");}catch(e){setError(e.message);}
  }
  async function removeBill(b){
-  if(!b.productId||!Number.isFinite(Number(b.baseQty))){setError("यह पुराना बिल स्टॉक के सामान से जुड़ा नहीं है। गलत स्टॉक जोड़ने से बचाने के लिए इसे Delete नहीं किया जा सकता।");return;}
-  if(!window.confirm("बिल हटाने पर इस बिल का सामान स्टॉक में वापस जुड़ जाएगा। क्या जारी रखें?"))return;
+  const oldItems=Array.isArray(b.items)&&b.items.length?b.items:(b.productId?[{productId:b.productId,itemName:b.itemName||"सामान",baseQty:Number(b.baseQty)}]:[]);
+  if(!oldItems.length||oldItems.some(x=>!x.productId||!Number.isFinite(Number(x.baseQty)))){setError("इस पुराने बिल में सामान का पूरा स्टॉक रिकॉर्ड नहीं है। गलत स्टॉक वापस जोड़ने से बचाने के लिए Delete उपलब्ध नहीं है।");return;}
+  if(!window.confirm("बिल हटाने पर इस बिल के सभी सामान स्टॉक में वापस जुड़ेंगे। भुगतान इतिहास सहित बिल स्थायी रूप से हटेगा। क्या जारी रखें?"))return;
   try{await runTransaction(db,async tx=>{
-   const billRef=doc(db,"shops",user.uid,"bills",b.id),productRef=doc(db,"shops",user.uid,"products",b.productId);
-   const billSnap=await tx.get(billRef),productSnap=await tx.get(productRef);
-   if(!billSnap.exists())throw new Error("बिल पहले ही हटाया जा चुका है।");
-   if(!productSnap.exists())throw new Error("संबंधित सामान नहीं मिला; बिल सुरक्षित रखा गया है।");
-   const current=billSnap.data(),baseQty=Number(current.baseQty);
-   if(!Number.isFinite(baseQty)||baseQty<0)throw new Error("बिल का स्टॉक हिसाब सही नहीं है।");
-   tx.update(productRef,{stock:Number(productSnap.data().stock||0)+baseQty,updatedAt:serverTimestamp()});
+   const billRef=doc(db,"shops",user.uid,"bills",b.id),billSnap=await tx.get(billRef);if(!billSnap.exists())throw new Error("बिल पहले ही हटाया जा चुका है।");
+   const current=billSnap.data(),items=Array.isArray(current.items)&&current.items.length?current.items:(current.productId?[{productId:current.productId,itemName:current.itemName||"सामान",baseQty:Number(current.baseQty)}]:[]);
+   if(!items.length||items.some(x=>!x.productId||!Number.isFinite(Number(x.baseQty))))throw new Error("बिल का स्टॉक रिकॉर्ड अधूरा है।");
+   const groups=new Map();for(const x of items){const a=groups.get(x.productId)||{productId:x.productId,name:x.itemName||"सामान",qty:0};a.qty+=Number(x.baseQty||0);groups.set(x.productId,a);}
+   const refs=[];for(const a of groups.values()){const ref=doc(db,"shops",user.uid,"products",a.productId);refs.push({a,ref,snap:await tx.get(ref)});}
+   for(const x of refs)if(!x.snap.exists())throw new Error(x.a.name+" नहीं मिला; बिल सुरक्षित रखा गया है।");
+   for(const x of refs){const oldStock=Number(x.snap.data().stock||0),newStock=oldStock+x.a.qty,ledgerRef=doc(collection(db,"shops",user.uid,"stockMovements"));tx.update(x.ref,{stock:newStock,updatedAt:serverTimestamp()});tx.set(ledgerRef,{productId:x.a.productId,productName:x.snap.data().name||x.a.name,unit:productUnit(x.snap.data()),oldStock,newStock,delta:x.a.qty,reason:"BILL_DELETE_RETURN",billId:b.id,billNo:current.billNo||"",createdAt:serverTimestamp(),createdBy:user.uid});}
    tx.delete(billRef);
-  });setNotice("बिल हटाया गया और सामान स्टॉक में वापस जोड़ दिया गया।");}catch(e){setError(e.message);}
+  });setNotice("बिल हटाया गया; सभी सामान स्टॉक में वापस जुड़े और हिस्ट्री सेव हुई।");}catch(e){setError(e.message);}
  }
  async function saveProduct(e){e.preventDefault();const name=productForm.name.trim(),purchasePrice=Number(productForm.purchasePrice||0),salePrice=Number(productForm.salePrice||0),stock=Number(productForm.stock||0);if(!name||purchasePrice<0||salePrice<0||stock<0||![purchasePrice,salePrice,stock].every(Number.isFinite)){setError("कृपया सामान की सही जानकारी भरें।");return;}try{await addDoc(collection(db,"shops",user.uid,"products"),{name,unit:UNIT_CONFIG[productForm.unit]?productForm.unit:"piece",purchasePrice,salePrice,stock,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});setProductForm({name:"",unit:"piece",purchasePrice:"",salePrice:"",stock:""});setNotice("सामान स्टॉक में जोड़ दिया गया।");}catch(e){setError(e.message);}}
  async function adjustStock(p){const raw=window.prompt(p.name+" का नया स्टॉक कितना है? ("+stockLabel(p)+")",String(p.stock||0));if(raw===null)return;const stock=Number(raw);if(!Number.isFinite(stock)||stock<0){setError("स्टॉक शून्य या उससे अधिक होना चाहिए।");return;}try{await runTransaction(db,async tx=>{const productRef=doc(db,"shops",user.uid,"products",p.id),ledgerRef=doc(collection(db,"shops",user.uid,"stockMovements")),snap=await tx.get(productRef);if(!snap.exists())throw new Error("सामान नहीं मिला।");const oldStock=Number(snap.data().stock||0),delta=stock-oldStock;tx.update(productRef,{stock,updatedAt:serverTimestamp()});tx.set(ledgerRef,{productId:p.id,productName:snap.data().name||p.name,unit:productUnit(snap.data()),oldStock,newStock:stock,delta,reason:"MANUAL_ADJUSTMENT",createdAt:serverTimestamp(),createdBy:user.uid});});setNotice("स्टॉक अपडेट और हिस्ट्री सेव हो गई।");}catch(e){setError(e.message);}}
@@ -154,5 +161,5 @@ export default function App(){
 }
 function Field({label,value,onChange,type="text",required=false}){return <label>{label}<input type={type} step={type==="number"?"any":undefined} value={value} onChange={e=>onChange(e.target.value)} required={required} min={type==="number"?"0":undefined}/></label>}
 function Stat({label,value}){return <div className="stat"><small>{label}</small><strong>{value}</strong></div>}
-function BillList({bills,share,print,collect,edit,remove}){if(!bills.length)return <p className="muted">अभी कोई बिल नहीं है।</p>;return <div className="bill-list">{bills.map(b=><div className="bill-row" key={b.id}><div><b>बिल नं. {b.billNo||"पुराना बिल"} · {b.customerName}</b><small>{Array.isArray(b.items)?b.items.map(x=>x.itemName+" × "+`${x.qty} ${x.billUnit||UNIT_CONFIG[x.unit]?.bill||"पीस"}`).join(", "):b.itemName} · {b.customerMobile}</small><small>{dateText(b.createdAt)}</small></div><div className="bill-amount"><b>{money(b.total)}</b><small>जमा {money(b.paid)} · बाकी {money(b.due)}</small><PaymentHistory bill={b}/><button className="link-btn" onClick={()=>print(b)}>Print Bill</button><button className="link-btn" onClick={()=>share(b)}>WhatsApp पर भेजें</button>{!Array.isArray(b.items)&&<><button className="link-btn" onClick={()=>edit(b)}>बिल Edit</button><button className="link-btn" onClick={()=>remove(b)}>बिल Delete</button></>}{billDue(b)>0&&<button className="link-btn" onClick={()=>collect(b)}>बाकी भुगतान जमा करें</button>}</div></div>)}</div>}
+function BillList({bills,share,print,collect,edit,remove}){if(!bills.length)return <p className="muted">अभी कोई बिल नहीं है।</p>;return <div className="bill-list">{bills.map(b=><div className="bill-row" key={b.id}><div><b>बिल नं. {b.billNo||"पुराना बिल"} · {b.customerName}</b><small>{Array.isArray(b.items)?b.items.map(x=>x.itemName+" × "+`${x.qty} ${x.billUnit||UNIT_CONFIG[x.unit]?.bill||"पीस"}`).join(", "):b.itemName} · {b.customerMobile}</small><small>{dateText(b.createdAt)}</small></div><div className="bill-amount"><b>{money(b.total)}</b><small>जमा {money(b.paid)} · बाकी {money(b.due)}</small><PaymentHistory bill={b}/><button className="link-btn" onClick={()=>print(b)}>Print Bill</button><button className="link-btn" onClick={()=>share(b)}>WhatsApp पर भेजें</button><><button className="link-btn" onClick={()=>edit(b)}>बिल Edit</button><button className="link-btn" onClick={()=>remove(b)}>बिल Delete</button></>{billDue(b)>0&&<button className="link-btn" onClick={()=>collect(b)}>बाकी भुगतान जमा करें</button>}</div></div>)}</div>}
 function CustomerHistory({bills,collect}){const [search,setSearch]=useState("");const [selected,setSelected]=useState("");const customers=useMemo(()=>{const map=new Map();bills.forEach(b=>{const k=normalizePhone(b.customerMobile)||String(b.customerMobile||"—"),o=map.get(k)||{key:k,name:b.customerName,mobile:String(b.customerMobile||k),count:0,total:0,paid:0,due:0};o.count++;o.total+=Number(b.total||0);o.paid+=Number(b.paid||0);o.due+=billDue(b);map.set(k,o);});return [...map.values()].filter(c=>(c.name+" "+c.mobile).toLowerCase().includes(search.toLowerCase()));},[bills,search]);const detail=bills.filter(b=>(normalizePhone(b.customerMobile)||String(b.customerMobile||"—"))===selected);return <div className="card"><h2>ग्राहक हिस्ट्री</h2><input placeholder="नाम या मोबाइल से खोजें" value={search} onChange={e=>setSearch(e.target.value)}/>{customers.length?customers.map(c=><div key={c.key}><button className="customer-row customer-select" onClick={()=>setSelected(selected===c.key?"":c.key)}><span><b>{c.name}</b><small>{c.mobile} · {c.count} बिल</small></span><span><b>बिक्री {money(c.total)}</b><small>जमा {money(c.paid)} · बाकी {money(c.due)}</small></span></button>{selected===c.key&&<div className="customer-bills"><b>इस ग्राहक के सभी बिल</b>{detail.map(b=><div className="bill-row" key={b.id}><div><b>बिल नं. {b.billNo||"पुराना बिल"}</b><small>{dateText(b.createdAt)} · {Array.isArray(b.items)?b.items.map(x=>x.itemName+" × "+`${x.qty} ${x.billUnit||UNIT_CONFIG[x.unit]?.bill||"पीस"}`).join(", "):b.itemName+" · मात्रा "+b.qty}</small></div><div className="bill-amount"><b>{money(b.total)}</b><small>जमा {money(b.paid)} · बाकी {money(b.due)}</small><PaymentHistory bill={b}/>{Number(b.due||0)>0&&<button className="link-btn" onClick={()=>collect(b)}>बाकी भुगतान जमा करें</button>}</div></div>)}</div>}</div>):<p className="muted">ग्राहक नहीं मिला।</p>}</div>}

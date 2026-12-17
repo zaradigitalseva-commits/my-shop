@@ -53,51 +53,34 @@ export default function App(){
  async function editProduct(p){const name=window.prompt("सामान का नाम",p.name||"");if(name===null)return;const purchasePrice=Number(window.prompt("खरीद कीमत (₹)",String(p.purchasePrice||0)));const salePrice=Number(window.prompt("बिक्री कीमत (₹)",String(p.salePrice||0)));if(!name.trim()||![purchasePrice,salePrice].every(Number.isFinite)||purchasePrice<0||salePrice<0){setError("सामान की जानकारी सही भरें।");return;}try{await updateDoc(doc(db,"shops",user.uid,"products",p.id),{name:name.trim(),purchasePrice,salePrice,updatedAt:serverTimestamp()});setNotice("सामान अपडेट हो गया।");}catch(e){setError(e.message);}}
  async function removeProduct(p){if(!window.confirm(p.name+" को स्टॉक सूची से हटाना चाहते हैं?"))return;try{await deleteDoc(doc(db,"shops",user.uid,"products",p.id));setNotice("सामान हटाया गया।");}catch(e){setError(e.message);}}
  async function collectPayment(b){const raw=window.prompt("इस बिल में ग्राहक से कितनी राशि प्राप्त हुई? (₹)");if(raw===null)return;const amount=Number(raw);if(!Number.isFinite(amount)||amount<=0){setError("कृपया सही भुगतान राशि लिखें।");return;}setBusy(true);setError("");try{const ref=doc(db,"shops",user.uid,"bills",b.id);await runTransaction(db,async tx=>{const snap=await tx.get(ref);if(!snap.exists())throw new Error("बिल नहीं मिला।");const data=snap.data(),due=Number(data.due||0),paid=Number(data.paid||0);if(amount>due)throw new Error("भुगतान बाकी राशि से अधिक नहीं हो सकता।");const paymentHistory=Array.isArray(data.paymentHistory)?data.paymentHistory:[];tx.update(ref,{paid:paid+amount,due:Math.max(0,due-amount),paymentHistory:[...paymentHistory,{amount,paidAt:new Date(),recordedBy:user.uid}],updatedAt:serverTimestamp()});});setNotice("पुराने बिल का भुगतान सेव हो गया।");}catch(e){setError(e.message);}finally{setBusy(false);}}
- function billText(b){const items=Array.isArray(b.items)&&b.items.length?b.items:[{itemName:b.itemName||"सामान",qty:b.qty||1,price:b.price||0,amount:Number(b.qty||1)*Number(b.price||0)}];return "*"+(shop?.shopName||"MY SHOP")+"*\\nबिल नं.: "+(b.billNo||"—")+"\\nदिनांक: "+dateText(b.createdAt)+"\\nग्राहक: "+b.customerName+"\\nमोबाइल: "+b.customerMobile+"\\n\\n"+items.map((x,i)=>(i+1)+". "+x.itemName+" | "+x.qty+" × "+money(x.price)+" = "+money(x.amount??(Number(x.qty||0)*Number(x.price||0)))).join("\\n")+"\\n\\nकुल: "+money(b.total)+"\\nछूट: "+money(b.discount)+"\\nजमा: "+money(b.paid)+"\\nबाकी: "+money(b.due);}
- async function shareBill(b){
+ function billText(b){
+  const items=Array.isArray(b.items)&&b.items.length?b.items:[{itemName:b.itemName||"सामान",qty:b.qty||1,price:b.price||0,amount:Number(b.qty||1)*Number(b.price||0)}];
+  const rows=items.map((x,i)=>String(i+1).padEnd(3)+" "+String(x.itemName||"सामान")+" | "+String(x.qty||0)+" | "+money(x.price)+" | "+money(x.amount??(Number(x.qty||0)*Number(x.price||0))));
+  return "*"+(shop?.shopName||"MY SHOP")+"*\\n"+
+    "बिक्री बिल\\n"+
+    "बिल नं.: "+(b.billNo||"—")+"\\n"+
+    "दिनांक: "+dateText(b.createdAt)+"\\n"+
+    "ग्राहक: "+(b.customerName||"—")+"\\n"+
+    "मोबाइल: "+(b.customerMobile||"—")+"\\n\\n"+
+    "```"+
+    "\\nक्र.  सामान | मात्रा | रेट | कुल\\n"+
+    "--------------------------------\\n"+
+    rows.join("\\n")+
+    "\\n--------------------------------\\n```"+
+    "\\nकुल: "+money(b.total)+"\\n"+
+    "छूट: "+money(b.discount)+"\\n"+
+    "जमा: "+money(b.paid)+"\\n"+
+    "बाकी: "+money(b.due)+"\\n\\n"+
+    "धन्यवाद! फिर आइए।";
+}
+ function shareBill(b){
   const raw=String(b.customerMobile||"").trim();
   let phone=raw.replace(/\\D/g,"");
   if(phone.startsWith("0")&&phone.length===11)phone=phone.slice(1);
   if(phone.length===10)phone="91"+phone;
   if(phone.length<10||phone.length>15){setError("इस बिल में ग्राहक का WhatsApp नंबर सही नहीं है। बिल में दर्ज नंबर जाँचें।");return;}
-  const items=Array.isArray(b.items)&&b.items.length?b.items:[{itemName:b.itemName||"सामान",qty:b.qty||1,price:b.price||0,amount:Number(b.qty||1)*Number(b.price||0)}];
-  const lines=items.length;
-  const width=900,rowH=66,top=330,height=top+lines*rowH+390;
-  const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
-  const ctx=canvas.getContext("2d");
-  ctx.fillStyle="#f3f4f6";ctx.fillRect(0,0,width,height);
-  ctx.fillStyle="#ffffff";ctx.shadowColor="rgba(31,41,55,.16)";ctx.shadowBlur=24;ctx.shadowOffsetY=8;
-  const rounded=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();};
-  rounded(35,30,830,height-60,28);ctx.shadowColor="transparent";ctx.shadowBlur=0;ctx.shadowOffsetY=0;
-  const shopName=shop?.shopName||"MY SHOP";
-  ctx.textAlign="center";ctx.fillStyle="#4338ca";ctx.font="bold 48px Arial, sans-serif";ctx.fillText(shopName,width/2,105);
-  ctx.fillStyle="#111827";ctx.font="bold 32px Arial, sans-serif";ctx.fillText("बिक्री बिल",width/2,158);
-  ctx.font="24px Arial, sans-serif";ctx.fillStyle="#4b5563";ctx.fillText("बिल नं.: "+(b.billNo||"—")+"     दिनांक: "+dateText(b.createdAt),width/2,208);
-  ctx.textAlign="left";ctx.fillStyle="#111827";ctx.font="bold 25px Arial, sans-serif";
-  ctx.fillText("ग्राहक: "+(b.customerName||"—"),75,270);ctx.fillText("मोबाइल: "+(b.customerMobile||"—"),500,270);
-  const tableY=top;ctx.fillStyle="#e0e7ff";rounded(65,tableY,width-130,60,12);
-  ctx.fillStyle="#312e81";ctx.font="bold 22px Arial, sans-serif";
-  ctx.fillText("क्र.",85,tableY+39);ctx.fillText("सामान",155,tableY+39);ctx.textAlign="right";
-  ctx.fillText("मात्रा",590,tableY+39);ctx.fillText("दर",710,tableY+39);ctx.fillText("रकम",815,tableY+39);
-  items.forEach((x,i)=>{const y=tableY+60+i*rowH;ctx.textAlign="left";ctx.fillStyle=i%2?"#f9fafb":"#ffffff";ctx.fillRect(65,y,width-130,rowH);ctx.fillStyle="#111827";ctx.font="22px Arial, sans-serif";ctx.fillText(String(i+1),85,y+41);let name=String(x.itemName||"सामान");if(name.length>24)name=name.slice(0,22)+"…";ctx.fillText(name,155,y+41);ctx.textAlign="right";ctx.fillText(String(x.qty||0),590,y+41);ctx.fillText(money(x.price),710,y+41);ctx.fillText(money(x.amount??(Number(x.qty||0)*Number(x.price||0))),815,y+41);});
-  const sumY=tableY+60+lines*rowH+45;ctx.textAlign="right";ctx.font="25px Arial, sans-serif";ctx.fillStyle="#374151";
-  [["कुल:",money(Number(b.total||0)+Number(b.discount||0))],["छूट:",money(b.discount)],["जमा:",money(b.paid)]].forEach((r,i)=>ctx.fillText(r[0]+"  "+r[1],815,sumY+i*48));
-  ctx.fillStyle="#dcfce7";rounded(520,sumY+115,295,64,14);ctx.fillStyle="#166534";ctx.font="bold 30px Arial, sans-serif";ctx.fillText("बाकी: "+money(b.due),790,sumY+157);
-  ctx.textAlign="center";ctx.fillStyle="#6b7280";ctx.font="22px Arial, sans-serif";ctx.fillText("धन्यवाद! फिर आइए।",width/2,height-95);
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
-  if(!blob){setError("बिल की इमेज नहीं बन पाई। दोबारा कोशिश करें।");return;}
-  const file=new File([blob],"MY-SHOP-Bill-"+(b.billNo||"bill")+".png",{type:"image/png"});
   const textMessage=billText(b);
-  try{
-   if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
-    await navigator.share({files:[file],title:"MY SHOP बिल "+(b.billNo||""),text:textMessage});
-    setNotice("बिल की इमेज शेयर करने के लिए तैयार है। WhatsApp चुनें।");return;
-   }
-  }catch(err){if(err?.name==="AbortError")return;}
-  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-  const wa=window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(textMessage),"_blank");
-  if(!wa)setNotice("बिल की इमेज डाउनलोड हो गई है। WhatsApp खोलकर इस ग्राहक की चैट में इमेज अटैच करें।");
-  else setNotice("बिल की इमेज डाउनलोड हो गई है। WhatsApp चैट में डाउनलोड की गई इमेज अटैच करके भेजें।");
+  window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(textMessage),"_blank");
  }
  function printBill(b){const items=Array.isArray(b.items)&&b.items.length?b.items:[{itemName:b.itemName||"सामान",qty:b.qty||1,price:b.price||0,amount:Number(b.qty||1)*Number(b.price||0)}];const w=window.open("","_blank","width=800,height=700");if(!w){setError("Print विंडो खोलने की अनुमति दें।");return;}w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Bill ${b.billNo||""}</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h2,p{text-align:center;margin:4px} .meta{display:flex;justify-content:space-between;margin:18px 0}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #222;padding:9px;text-align:left}th:nth-child(n+3),td:nth-child(n+3){text-align:right}.totals{width:280px;margin:18px 0 0 auto}.totals div{display:flex;justify-content:space-between;border-bottom:1px solid #999;padding:7px}footer{text-align:center;margin-top:30px}</style></head><body><h2>${shop?.shopName||"MY SHOP"}</h2><p>बिक्री बिल</p><div class="meta"><span>बिल नं.: ${b.billNo||"—"}</span><span>दिनांक: ${dateText(b.createdAt)}</span></div><p style="text-align:left">ग्राहक: ${b.customerName||"—"} | मोबाइल: ${b.customerMobile||"—"}</p><table><thead><tr><th>क्र.</th><th>सामान का नाम</th><th>मात्रा</th><th>दर (₹)</th><th>कुल (₹)</th></tr></thead><tbody>${items.map((x,i)=>`<tr><td>${i+1}</td><td>${x.itemName}</td><td>${x.qty}</td><td>${money(x.price)}</td><td>${money(x.amount??(Number(x.qty||0)*Number(x.price||0)))}</td></tr>`).join("")}</tbody></table><div class="totals"><div><b>कुल रकम</b><b>${money(Number(b.total||0)+Number(b.discount||0))}</b></div><div>छूट <span>${money(b.discount)}</span></div><div><b>देय रकम</b><b>${money(b.total)}</b></div><div>जमा <span>${money(b.paid)}</span></div><div><b>बाकी</b><b>${money(b.due)}</b></div></div><footer>धन्यवाद! फिर आइए।</footer><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();}
  if(loading)return <main className="center"><div className="loader"/>लोड हो रहा है…</main>;

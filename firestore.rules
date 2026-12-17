@@ -34,8 +34,23 @@ service cloud.firestore {
         && request.resource.data.status == "PENDING"
       );
 
-      // Only Super Admin can approve, reject, suspend or remove shops.
-      allow update, delete: if isAdmin();
+      // Admin manages approval/status/expiry. Owners may edit only basic shop profile fields.
+      allow update: if isAdmin() || (
+        isShopOwner(shopId)
+        && resource.data.status == "APPROVED"
+        && request.resource.data.status == resource.data.status
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.ownerEmail == resource.data.ownerEmail
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "shopName", "ownerName", "mobile", "whatsapp", "shopType",
+          "address", "city", "state", "profileUpdatedAt"
+        ])
+        && request.resource.data.shopName is string
+        && request.resource.data.shopName.size() > 0
+        && request.resource.data.ownerName is string
+        && request.resource.data.mobile is string
+      );
+      allow delete: if isAdmin();
 
       // Private data belonging to this shop: bills, customers, products, etc.
       match /{document=**} {

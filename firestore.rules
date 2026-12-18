@@ -52,36 +52,10 @@ service cloud.firestore {
       );
       allow delete: if isAdmin();
 
-      // Referral reward history is visible to its owner but writable only by Admin.
-      match /referralRewards/{rewardId} {
-        allow read: if isAdmin() || isShopOwner(shopId);
-        allow write: if isAdmin();
-      }
-
-      // Existing shop data collections remain accessible to the approved owner.
-      match /bills/{documentId} {
+      // Private data belonging to this shop: bills, customers, products, etc.
+      match /{document=**} {
         allow read, write: if isAdmin() || shopIsApproved(shopId);
       }
-      match /products/{documentId} {
-        allow read, write: if isAdmin() || shopIsApproved(shopId);
-      }
-      match /stockMovements/{documentId} {
-        allow read, write: if isAdmin() || shopIsApproved(shopId);
-      }
-      match /expenses/{documentId} {
-        allow read, write: if isAdmin() || shopIsApproved(shopId);
-      }
-      match /customers/{documentId} {
-        allow read, write: if isAdmin() || shopIsApproved(shopId);
-      }
-      match /counters/{counterId} {
-        allow read, write: if isAdmin() || shopIsApproved(shopId);
-      }
-    }
-
-    // Referral ID mappings can be read or written only by Super Admin.
-    match /referralCodes/{referralId} {
-      allow read, write: if isAdmin();
     }
 
     // All other collections are denied unless rules are added explicitly.

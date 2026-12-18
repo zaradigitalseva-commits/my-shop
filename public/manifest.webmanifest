@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "MY SHOP — दुकान का हिसाब-किताब",
+  "short_name": "MY SHOP",
+  "description": "दुकान का बिल, स्टॉक और हिसाब-किताब एक ही जगह।",
+  "lang": "hi-IN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "/icons/my-shop.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -37,7 +37,7 @@ export default function App(){
   if(entered===null)return;
   const phone=normalizePhone(entered);
   if(!phone){setError("कृपया सही WhatsApp मोबाइल नंबर डालें।");return;}
-  const message="MY SHOP — दुकान का बिल, स्टॉक और हिसाब-किताब एक ही जगह।\n"+window.location.href;
+  const message="नमस्ते! 👋\n\nयह है MY SHOP — दुकानदारों के लिए आसान ऐप। 🛍️\n\nइस ऐप से आप:\n✅ ग्राहक का बिल बना और WhatsApp पर भेज सकते हैं।\n✅ सामान और स्टॉक का हिसाब रख सकते हैं।\n✅ बिक्री, जमा रकम और बकाया देख सकते हैं।\n✅ दुकान के खर्च और मुनाफे का हिसाब रख सकते हैं।\n\nअपने मोबाइल में MY SHOP खोलें और इसे ऐप की तरह INSTALL करें, ताकि दुकान का हिसाब आसानी से रख सकें। 📲\n\nअभी खोलें: "+window.location.href+"\n\nधन्यवाद! 🙏";
   const whatsappUrl="https://wa.me/"+phone+"?text="+encodeURIComponent(message);
   window.open(whatsappUrl,"_blank","noopener,noreferrer");
  }

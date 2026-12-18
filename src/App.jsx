@@ -41,7 +41,7 @@ export default function App(){
   const phone=normalizePhone(entered);
   if(!phone){setError("कृपया सही WhatsApp मोबाइल नंबर डालें।");return;}
   const message=`नमस्ते! 👋\n\nयह है MY SHOP — दुकानदारों के लिए आसान ऐप। 🛍️\n\nइस ऐप से आप ग्राहक का बिल बना सकते हैं, स्टॉक और बिक्री का हिसाब रख सकते हैं तथा बकाया देख सकते हैं।\n\n📲 MY SHOP खोलें और INSTALL करें:\n${APP_URL}/\n\nधन्यवाद! 🙏`;
-  window.location.href="whatsapp://send?phone="+encodeURIComponent(phone)+"&text="+encodeURIComponent(message);
+  window.open("whatsapp://send?phone="+encodeURIComponent(phone)+"&text="+encodeURIComponent(message),"_blank");
  }
  function shareReferral(){
   if(!user||isAdmin||shop?.status!=="APPROVED"||!shop?.referralId){setError("आपकी Referral ID अभी उपलब्ध नहीं है। Admin से संपर्क करें।");return;}
@@ -51,7 +51,7 @@ export default function App(){
   if(!phone){setError("कृपया सही WhatsApp मोबाइल नंबर डालें।");return;}
   const link=APP_URL+"/?ref="+encodeURIComponent(shop.referralId);
   const message=`नमस्ते! 🙏\n\nमेरी MY SHOP Referral ID: ${shop.referralId}\n\nइस लिंक से अपनी दुकान रजिस्टर करें:\n${link}\n\nAdmin की मंज़ूरी के बाद मुझे 30 दिन का अतिरिक्त लाभ मिलेगा।`;
-  window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");
+  window.open("whatsapp://send?phone="+encodeURIComponent(phone)+"&text="+encodeURIComponent(message),"_blank");
  }
  async function installApp(){if(!installPrompt){setNotice("Install विकल्प अभी उपलब्ध नहीं है। Chrome में इस साइट को खोलकर कुछ देर बाद फिर कोशिश करें।");return;}installPrompt.prompt();const choice=await installPrompt.userChoice;if(choice?.outcome==="accepted")setAppInstalled(true);setInstallPrompt(null);}
 
@@ -298,7 +298,7 @@ async function createBill(e){e.preventDefault();setBusy(true);setError("");try{
   const phone=normalizePhone(b.customerMobile);
   if(!phone){setError("इस बिल में ग्राहक का WhatsApp नंबर सही नहीं है। बिल में दर्ज नंबर जाँचें।");return;}
   const textMessage=billText(b);
-  window.location.href="whatsapp://send?phone="+encodeURIComponent(phone)+"&text="+encodeURIComponent(textMessage);
+  window.open("whatsapp://send?phone="+encodeURIComponent(phone)+"&text="+encodeURIComponent(textMessage),"_blank");
  }
  function printBill(b){const items=Array.isArray(b.items)&&b.items.length?b.items:[{itemName:b.itemName||"सामान",qty:b.qty||1,price:b.price||0,amount:Number(b.qty||1)*Number(b.price||0)}];const w=window.open("","_blank","width=800,height=700");if(!w){setError("Print विंडो खोलने की अनुमति दें।");return;}w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Bill ${escapeHtml(b.billNo||"")}</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h2,p{text-align:center;margin:4px} .meta{display:flex;justify-content:space-between;margin:18px 0}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #222;padding:9px;text-align:left}th:nth-child(n+3),td:nth-child(n+3){text-align:right}.totals{width:280px;margin:18px 0 0 auto}.totals div{display:flex;justify-content:space-between;border-bottom:1px solid #999;padding:7px}footer{text-align:center;margin-top:30px}</style></head><body><h2>${escapeHtml(shop?.shopName||"MY SHOP")}</h2><p>बिक्री बिल</p><div class="meta"><span>बिल नं.: ${escapeHtml(b.billNo||"—")}</span><span>दिनांक: ${escapeHtml(dateText(b.createdAt))}</span></div><p style="text-align:left">ग्राहक: ${escapeHtml(b.customerName||"—")} | मोबाइल: ${escapeHtml(b.customerMobile||"—")}</p><table><thead><tr><th>क्र.</th><th>सामान का नाम</th><th>मात्रा</th><th>दर (₹)</th><th>कुल (₹)</th></tr></thead><tbody>${items.map((x,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(x.itemName)}</td><td>${escapeHtml(`${x.qty} ${x.billUnit||(x.unit==="kg"?"ग्राम":"पीस")}`)}</td><td>${money(x.price)}${(" /"+(UNIT_CONFIG[x.unit]?.stock||"पीस"))}</td><td>${money(x.amount??(Number(x.qty||0)*Number(x.price||0)))}</td></tr>`).join("")}</tbody></table><div class="totals"><div><b>कुल रकम</b><b>${money(Number(b.total||0)+Number(b.discount||0))}</b></div><div>छूट <span>${money(b.discount)}</span></div><div><b>देय रकम</b><b>${money(b.total)}</b></div><div>जमा <span>${money(b.paid)}</span></div><div><b>बाकी</b><b>${money(billDue(b))}</b></div></div><footer>धन्यवाद! फिर आइए।</footer><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();}
  if(loading)return <main className="center"><div className="loader"/>लोड हो रहा है…</main>;

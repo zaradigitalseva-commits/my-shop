@@ -32,13 +32,14 @@ export default function App(){
  const [installPrompt,setInstallPrompt]=useState(null),[appInstalled,setAppInstalled]=useState(()=>window.matchMedia?.("(display-mode: standalone)").matches||window.navigator.standalone===true);
  const isAdmin=user?.email===ADMIN;
  useEffect(()=>{let active=true;const checkInstalled=async()=>{const standalone=window.matchMedia?.("(display-mode: standalone)").matches||window.navigator.standalone===true;if(standalone){if(active)setAppInstalled(true);return;}try{const related=await navigator.getInstalledRelatedApps?.();if(active&&Array.isArray(related)&&related.some(app=>app.platform==="webapp"))setAppInstalled(true);}catch(e){console.warn("PWA install status check unavailable",e);}};const onPrompt=e=>{e.preventDefault();setInstallPrompt(e);};const onInstalled=()=>{setAppInstalled(true);setInstallPrompt(null);};const onVisible=()=>{if(document.visibilityState==="visible")checkInstalled();};window.addEventListener("beforeinstallprompt",onPrompt);window.addEventListener("appinstalled",onInstalled);document.addEventListener("visibilitychange",onVisible);checkInstalled();return()=>{active=false;window.removeEventListener("beforeinstallprompt",onPrompt);window.removeEventListener("appinstalled",onInstalled);document.removeEventListener("visibilitychange",onVisible);};},[]);
- async function shareSite(){
-  const shareData={title:"MY SHOP",text:"MY SHOP — दुकान का बिल, स्टॉक और हिसाब-किताब एक ही जगह।",url:window.location.href};
-  try{
-   if(navigator.share){await navigator.share(shareData);return;}
-   if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(shareData.url);setNotice("MY SHOP का लिंक कॉपी हो गया। अब WhatsApp पर भेज सकते हैं।");return;}
-   window.prompt("MY SHOP का लिंक कॉपी करें:",shareData.url);
-  }catch(e){if(e?.name!=="AbortError")setError("लिंक शेयर नहीं हो पाया। कृपया दोबारा कोशिश करें।");}
+ function shareSite(){
+  const entered=window.prompt("जिस WhatsApp नंबर पर MY SHOP भेजना है, वह मोबाइल नंबर डालें:");
+  if(entered===null)return;
+  const phone=normalizePhone(entered);
+  if(!phone){setError("कृपया सही WhatsApp मोबाइल नंबर डालें।");return;}
+  const message="MY SHOP — दुकान का बिल, स्टॉक और हिसाब-किताब एक ही जगह।\n"+window.location.href;
+  const whatsappUrl="https://wa.me/"+phone+"?text="+encodeURIComponent(message);
+  window.open(whatsappUrl,"_blank","noopener,noreferrer");
  }
  async function installApp(){if(!installPrompt){setNotice("Install विकल्प अभी उपलब्ध नहीं है। Chrome में इस साइट को खोलकर कुछ देर बाद फिर कोशिश करें।");return;}installPrompt.prompt();const choice=await installPrompt.userChoice;if(choice?.outcome==="accepted")setAppInstalled(true);setInstallPrompt(null);}
 

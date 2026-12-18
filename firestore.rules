@@ -49,6 +49,31 @@ service cloud.firestore {
         && request.resource.data.shopName.size() > 0
         && request.resource.data.ownerName is string
         && request.resource.data.mobile is string
+      ) || (
+        isShopOwner(shopId)
+        && resource.data.status == "APPROVED"
+        && resource.data.get("referralDaysAvailable", 0) > 0
+        && request.resource.data.status == resource.data.status
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.ownerEmail == resource.data.ownerEmail
+        && request.resource.data.referralDaysAvailable == 0
+        && request.resource.data.referralDaysUsed == resource.data.get("referralDaysUsed", 0) + resource.data.referralDaysAvailable
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "expiresAt", "referralDaysAvailable", "referralDaysUsed", "updatedAt"
+        ])
+        && (
+          (
+            resource.data.expiresAt > request.time
+            && request.resource.data.expiresAt > resource.data.expiresAt
+            && request.resource.data.expiresAt <= resource.data.expiresAt + duration.value(resource.data.referralDaysAvailable, "d")
+          )
+          ||
+          (
+            resource.data.expiresAt <= request.time
+            && request.resource.data.expiresAt > request.time
+            && request.resource.data.expiresAt <= request.time + duration.value(resource.data.referralDaysAvailable, "d")
+          )
+        )
       );
       allow delete: if isAdmin();
 

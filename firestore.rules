@@ -58,10 +58,24 @@ service cloud.firestore {
         allow write: if isAdmin();
       }
 
-      // Keep referral reward records out of the broader owner-write rule.
-      match /{document=**} {
-        allow read, write: if (isAdmin() || shopIsApproved(shopId))
-          && !document.matches("referralRewards/.*");
+      // Existing shop data collections remain accessible to the approved owner.
+      match /bills/{documentId} {
+        allow read, write: if isAdmin() || shopIsApproved(shopId);
+      }
+      match /products/{documentId} {
+        allow read, write: if isAdmin() || shopIsApproved(shopId);
+      }
+      match /stockMovements/{documentId} {
+        allow read, write: if isAdmin() || shopIsApproved(shopId);
+      }
+      match /expenses/{documentId} {
+        allow read, write: if isAdmin() || shopIsApproved(shopId);
+      }
+      match /customers/{documentId} {
+        allow read, write: if isAdmin() || shopIsApproved(shopId);
+      }
+      match /counters/{counterId} {
+        allow read, write: if isAdmin() || shopIsApproved(shopId);
       }
     }
 

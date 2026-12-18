@@ -41,7 +41,7 @@ export default function App(){
   const phone=normalizePhone(entered);
   if(!phone){setError("कृपया सही WhatsApp मोबाइल नंबर डालें।");return;}
   const appLink=APP_URL;
-  const message="नमस्ते! 👋\\n\\nयह है MY SHOP — दुकानदारों के लिए आसान ऐप। 🛍️\\n\\nइस ऐप से आप ग्राहक का बिल बना सकते हैं, स्टॉक और बिक्री का हिसाब रख सकते हैं तथा बकाया देख सकते हैं।\\n\\n📲 MY SHOP खोलें और INSTALL करें:\\n"+appLink+"\\n\\nधन्यवाद! 🙏";
+  const message=`नमस्ते! 👋\n\nयह है MY SHOP — दुकानदारों के लिए आसान ऐप। 🛍️\n\nइस ऐप से आप ग्राहक का बिल बना सकते हैं, स्टॉक और बिक्री का हिसाब रख सकते हैं तथा बकाया देख सकते हैं।\n\n📲 MY SHOP खोलें और INSTALL करें:\n${APP_URL}/\n\nधन्यवाद! 🙏`;
   window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");
  }
  function shareReferral(){
@@ -51,7 +51,7 @@ export default function App(){
   const phone=normalizePhone(entered);
   if(!phone){setError("कृपया सही WhatsApp मोबाइल नंबर डालें।");return;}
   const link=APP_URL+"/?ref="+encodeURIComponent(shop.referralId);
-  const message="नमस्ते! 🙏\\n\\nमेरी MY SHOP Referral ID: "+shop.referralId+"\\n\\nइस लिंक से अपनी दुकान रजिस्टर करें:\\n"+link+"\\n\\nAdmin की मंज़ूरी के बाद मुझे 30 दिन का अतिरिक्त लाभ मिलेगा।";
+  const message=`नमस्ते! 🙏\n\nमेरी MY SHOP Referral ID: ${shop.referralId}\n\nइस लिंक से अपनी दुकान रजिस्टर करें:\n${link}\n\nAdmin की मंज़ूरी के बाद मुझे 30 दिन का अतिरिक्त लाभ मिलेगा।`;
   window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");
  }
  async function installApp(){if(!installPrompt){setNotice("Install विकल्प अभी उपलब्ध नहीं है। Chrome में इस साइट को खोलकर कुछ देर बाद फिर कोशिश करें।");return;}installPrompt.prompt();const choice=await installPrompt.userChoice;if(choice?.outcome==="accepted")setAppInstalled(true);setInstallPrompt(null);}

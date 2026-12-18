@@ -52,10 +52,22 @@ service cloud.firestore {
       );
       allow delete: if isAdmin();
 
-      // Private data belonging to this shop: bills, customers, products, etc.
-      match /{document=**} {
-        allow read, write: if isAdmin() || shopIsApproved(shopId);
+      // Referral reward history is visible to its owner but writable only by Admin.
+      match /referralRewards/{rewardId} {
+        allow read: if isAdmin() || isShopOwner(shopId);
+        allow write: if isAdmin();
       }
+
+      // Keep referral reward records out of the broader owner-write rule.
+      match /{document=**} {
+        allow read, write: if (isAdmin() || shopIsApproved(shopId))
+          && !document.matches("referralRewards/.*");
+      }
+    }
+
+    // Referral ID mappings can be read or written only by Super Admin.
+    match /referralCodes/{referralId} {
+      allow read, write: if isAdmin();
     }
 
     // All other collections are denied unless rules are added explicitly.

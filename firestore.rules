@@ -30,8 +30,38 @@ service cloud.firestore {
       // A signed-in user may create only their own pending registration.
       allow create: if isAdmin() || (
         isShopOwner(shopId)
+        && request.resource.data.keys().hasAll([
+          "shopName", "ownerName", "mobile", "whatsapp", "shopType",
+          "address", "city", "state", "ownerUid", "ownerEmail",
+          "status", "createdAt", "updatedAt"
+        ])
+        && request.resource.data.keys().hasOnly([
+          "shopName", "ownerName", "mobile", "whatsapp", "shopType",
+          "address", "city", "state", "referredByCode", "ownerUid",
+          "ownerEmail", "status", "createdAt", "updatedAt"
+        ])
         && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerEmail == request.auth.token.email
         && request.resource.data.status == "PENDING"
+        && request.resource.data.shopName is string
+        && request.resource.data.shopName.size() > 0
+        && request.resource.data.ownerName is string
+        && request.resource.data.ownerName.size() > 0
+        && request.resource.data.mobile is string
+        && request.resource.data.whatsapp is string
+        && request.resource.data.shopType is string
+        && request.resource.data.address is string
+        && request.resource.data.city is string
+        && request.resource.data.state is string
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && (
+          !("referredByCode" in request.resource.data)
+          || (
+            request.resource.data.referredByCode is string
+            && request.resource.data.referredByCode.matches("MSHOP-[A-Z0-9]{8}")
+          )
+        )
       );
 
       // Admin manages approval/status/expiry. Owners may edit only basic shop profile fields.

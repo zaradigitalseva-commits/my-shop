@@ -284,25 +284,25 @@ function startEditBill(b){
  function billText(b){
   const items=Array.isArray(b.items)&&b.items.length?b.items:[{itemName:b.itemName||"सामान",qty:b.qty||1,price:b.price||0,amount:Number(b.qty||1)*Number(b.price||0)}];
   const rows=items.map((x,i)=>
-    (i+1)+". "+String(x.itemName||"सामान")+"\\n"+
-    "   मात्रा: "+x.qty+" "+(x.billUnit||(x.unit==="kg"?"ग्राम":x.unit==="service"?"बार":"पीस"))+"\\n"+
-    "   रेट: "+money(x.price)+" /"+(x.unit==="service"?"बार":UNIT_CONFIG[x.unit]?.stock||"पीस")+"\\n"+
+    (i+1)+". "+String(x.itemName||"सामान")+"\n"+
+    "   मात्रा: "+x.qty+" "+(x.billUnit||(x.unit==="kg"?"ग्राम":x.unit==="service"?"बार":"पीस"))+"\n"+
+    "   रेट: "+money(x.price)+" /"+(x.unit==="service"?"बार":UNIT_CONFIG[x.unit]?.stock||"पीस")+"\n"+
     "   इस सामान का कुल: "+money(x.amount??(Number(x.qty||0)*Number(x.price||0)))
-  ).join("\\n\\n");
-  return "*"+(shop?.shopName||"MY SHOP")+"*\\n"+
-    "*बिक्री बिल*\\n"+
-    "बिल नं.: "+(b.billNo||"—")+"\\n"+
-    "दिनांक: "+dateText(b.createdAt)+"\\n"+
-    "ग्राहक: "+(b.customerName||"—")+"\\n"+
-    "मोबाइल: "+(b.customerMobile||"—")+"\\n\\n"+
-    "*सामान का विवरण*\\n"+
-    rows+"\\n\\n"+
-    "--------------------\\n"+
-    "कुल: "+money(Number(b.total||0)+Number(b.discount||0))+"\\n"+
-    "छूट: "+money(b.discount)+"\\n"+
-    "*देय रकम: "+money(b.total)+"*\\n"+
-    "जमा: "+money(b.paid)+"\\n"+
-    "*बाकी: "+money(billDue(b))+"*\\n\\n"+
+  ).join("\n\n");
+  return "*"+(shop?.shopName||"MY SHOP")+"*\n"+
+    "*बिक्री बिल*\n"+
+    "बिल नं.: "+(b.billNo||"—")+"\n"+
+    "दिनांक: "+dateText(b.createdAt)+"\n"+
+    "ग्राहक: "+(b.customerName||"—")+"\n"+
+    "मोबाइल: "+(b.customerMobile||"—")+"\n\n"+
+    "*सामान का विवरण*\n"+
+    rows+"\n\n"+
+    "--------------------\n"+
+    "कुल: "+money(Number(b.total||0)+Number(b.discount||0))+"\n"+
+    "छूट: "+money(b.discount)+"\n"+
+    "*देय रकम: "+money(b.total)+"*\n"+
+    "जमा: "+money(b.paid)+"\n"+
+    "*बाकी: "+money(billDue(b))+"*\n\n"+
     "धन्यवाद! फिर आइए।";
 }
  function shareBill(b){

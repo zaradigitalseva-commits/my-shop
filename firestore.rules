@@ -299,25 +299,43 @@ service cloud.firestore {
         allow update, delete: if isAdmin();
       }
 
-      // Expenses are append-only except for a one-way cancellation marker.
+      // Expenses: owners may add and cancel records; restore is marked and schema-checked.
       match /expenses/{expenseId} {
         allow read: if isAdmin() || shopIsApproved(shopId);
         allow create: if isAdmin() || (shopIsApproved(shopId)
-          && request.resource.data.keys().hasOnly(["title","category","amount","date","note","createdAt","createdBy"])
+          && request.resource.data.keys().hasOnly(["title","category","amount","date","note","createdAt","createdBy","cancelled","cancelledAt","cancelledBy","restoredAt"])
           && request.resource.data.title is string
           && request.resource.data.title.size() > 0
           && request.resource.data.category is string
           && request.resource.data.amount is number
           && request.resource.data.amount > 0
           && request.resource.data.date is string
-          && request.resource.data.createdAt == request.time
-          && request.resource.data.createdBy == request.auth.uid);
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.createdBy == request.auth.uid
+          && (request.resource.data.createdAt == request.time || request.resource.data.get("restoredAt", null) == request.time)
+          && (!("cancelled" in request.resource.data) || request.resource.data.cancelled == true)
+          && (!("cancelledAt" in request.resource.data) || request.resource.data.cancelledAt is timestamp)
+          && (!("cancelledBy" in request.resource.data) || request.resource.data.cancelledBy == request.auth.uid));
         allow update: if isAdmin() || (shopIsApproved(shopId)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["cancelled","cancelledAt","cancelledBy"])
-          && resource.data.get("cancelled", false) == false
-          && request.resource.data.cancelled == true
-          && request.resource.data.cancelledAt == request.time
-          && request.resource.data.cancelledBy == request.auth.uid);
+          && (
+            (
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(["cancelled","cancelledAt","cancelledBy"])
+              && resource.data.get("cancelled", false) == false
+              && request.resource.data.cancelled == true
+              && request.resource.data.cancelledAt == request.time
+              && request.resource.data.cancelledBy == request.auth.uid
+            )
+            ||
+            (
+              request.resource.data.get("restoredAt", null) == request.time
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["title","category","amount","date","note","cancelled","cancelledAt","cancelledBy","restoredAt"])
+              && request.resource.data.title is string
+              && request.resource.data.title.size() > 0
+              && request.resource.data.amount is number
+              && request.resource.data.amount > 0
+              && request.resource.data.date is string
+            )
+          ));
         allow delete: if isAdmin();
       }
 
@@ -325,30 +343,35 @@ service cloud.firestore {
       match /customers/{customerId} {
         allow read: if isAdmin() || shopIsApproved(shopId);
         allow create, update: if isAdmin() || (shopIsApproved(shopId)
-          && request.resource.data.keys().hasOnly(["name","mobile","lastBillAt","updatedAt"])
+          && request.resource.data.keys().hasOnly(["name","mobile","lastBillAt","updatedAt","restoredAt"])
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
           && request.resource.data.mobile is string
           && request.resource.data.mobile.matches("[0-9]{10}")
           && customerId.matches("[0-9]{10,12}")
-          && request.resource.data.lastBillAt == request.time
-          && request.resource.data.updatedAt == request.time);
+          && request.resource.data.lastBillAt is timestamp
+          && request.resource.data.updatedAt is timestamp
+          && (request.resource.data.lastBillAt == request.time || request.resource.data.get("restoredAt", null) == request.time));
         allow delete: if isAdmin();
       }
 
-      // Bill-number counter may only advance by one at a time.
+      // Bill-number counter may only advance by one; a marked restore can reinstate a prior value.
       match /counters/{counterId} {
         allow read: if isAdmin() || shopIsApproved(shopId);
         allow create: if isAdmin() || (shopIsApproved(shopId)
           && counterId == "bill-number"
-          && request.resource.data.keys().hasOnly(["lastNumber","updatedAt"])
-          && request.resource.data.lastNumber == 1
-          && request.resource.data.updatedAt == request.time);
+          && request.resource.data.keys().hasOnly(["lastNumber","updatedAt","restoredAt"])
+          && request.resource.data.lastNumber is int
+          && request.resource.data.lastNumber >= 1
+          && request.resource.data.updatedAt is timestamp
+          && (request.resource.data.lastNumber == 1 || request.resource.data.get("restoredAt", null) == request.time));
         allow update: if isAdmin() || (shopIsApproved(shopId)
           && counterId == "bill-number"
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["lastNumber","updatedAt"])
-          && request.resource.data.lastNumber == resource.data.lastNumber + 1
-          && request.resource.data.updatedAt == request.time);
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["lastNumber","updatedAt","restoredAt"])
+          && request.resource.data.lastNumber is int
+          && request.resource.data.lastNumber >= resource.data.lastNumber
+          && request.resource.data.updatedAt is timestamp
+          && (request.resource.data.lastNumber == resource.data.lastNumber + 1 || request.resource.data.get("restoredAt", null) == request.time));
         allow delete: if isAdmin();
       }
 

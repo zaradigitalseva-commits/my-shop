@@ -98,6 +98,8 @@ function shareSite(){
     const newShopRef=doc(db,"shops",id),newShopSnap=await tx.get(newShopRef);
     if(!newShopSnap.exists())throw new Error("दुकान का रिकॉर्ड नहीं मिला।");
     const newShop=newShopSnap.data(),firstApproval=["PENDING","REJECTED"].includes(newShop.status)&&!newShop.approvedAt;
+    const referralLedgerRef=newShop.referredByShopId?doc(db,"shops",newShop.referredByShopId,"referrals",id):null;
+    const referralLedgerSnap=referralLedgerRef?await tx.get(referralLedgerRef):null;
     const code=newShop.referralId||newReferralId;
     const updates={status:"APPROVED",approvedAt:newShop.approvedAt||serverTimestamp(),expiresAt:new Date(now.getTime()+days*86400000),referralId:code,updatedAt:serverTimestamp()};
     const referralCode=String(newShop.referredByCode||"").trim().toUpperCase();
@@ -117,6 +119,7 @@ function shareSite(){
      }
     }
     tx.update(newShopRef,updates);
+    if(referralLedgerRef&&referralLedgerSnap?.exists())tx.update(referralLedgerRef,{status:"APPROVED",approvedAt:serverTimestamp(),updatedAt:serverTimestamp()});
    });
    setNotice("दुकान "+days+" दिनों के लिए LIVE हो गई।"+(awardedDays?" रेफर करने वाली दुकान के Referral बैलेंस में 30 दिन जुड़ गए हैं। वह Dashboard के Add Days बटन से अवधि बढ़ा सकती है।":""));
   }catch(e){setError(e.message||"दुकान APPROVE नहीं हो पाई।");}

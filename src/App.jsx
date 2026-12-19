@@ -229,12 +229,14 @@ function shareSite(){
  async function markReferralPaid(shopId,requestId){
   if(!isAdmin)return;
   try{
-   const ref=doc(db,"shops",shopId),snap=await getDoc(ref);
-   if(!snap.exists())throw new Error("दुकान का रिकॉर्ड नहीं मिला।");
-   const data=snap.data(),history=Array.isArray(data.referralRedemptionHistory)?data.referralRedemptionHistory:[];
-   const item=history.find(x=>x.requestId===requestId);
-   if(!item||item.status==="PAID")return;
-   await updateDoc(ref,{referralRedemptionHistory:history.map(x=>x.requestId===requestId?{...x,status:"PAID",paidAt:new Date(),paidByUid:user.uid,paidByEmail:user.email||""}:x),updatedAt:serverTimestamp()});
+   const ref=doc(db,"shops",shopId);let paidAmount=0;
+   await runTransaction(db,async tx=>{
+    const snap=await tx.get(ref);if(!snap.exists())throw new Error("दुकान का रिकॉर्ड नहीं मिला।");
+    const data=snap.data(),history=Array.isArray(data.referralRedemptionHistory)?data.referralRedemptionHistory:[];
+    const item=history.find(x=>x.requestId===requestId);if(!item)throw new Error("Redeem अनुरोध नहीं मिला।");
+    paidAmount=Number(item.amount||0);if(item.status==="PAID")return;
+    tx.update(ref,{referralRedemptionHistory:history.map(x=>x.requestId===requestId?{...x,status:"PAID",paidAt:new Date(),paidByUid:user.uid,paidByEmail:user.email||""}:x),updatedAt:serverTimestamp()});
+   });
    setNotice("₹"+paidAmount+" का Referral भुगतान Paid दर्ज हो गया।");
   }catch(e){setError("भुगतान स्थिति अपडेट नहीं हुई: "+e.message);}
  }

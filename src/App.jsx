@@ -42,7 +42,7 @@ function shareSite(){
   const phone=normalizePhone(entered);
   if(!phone){setError("कृपया सही WhatsApp मोबाइल नंबर डालें।");return;}
   const message=`नमस्ते! 👋\n\nयह है MY SHOP — दुकानदारों के लिए आसान ऐप। 🛍️\n\nइस ऐप से आप ग्राहक का बिल बना सकते हैं, स्टॉक और बिक्री का हिसाब रख सकते हैं तथा बकाया देख सकते हैं।\n\n📲 MY SHOP खोलें और INSTALL करें:\n${APP_URL}/\n\nधन्यवाद! 🙏`;
-  openWhatsAppApp(phone,message,waWindow);
+  openWhatsAppApp(phone,message);
  }
  function shareReferral(){
   if(!user||isAdmin||shop?.status!=="APPROVED"||!shop?.referralId){setError("आपकी Referral ID अभी उपलब्ध नहीं है। Admin से संपर्क करें।");return;}

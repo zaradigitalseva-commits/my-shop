@@ -280,7 +280,7 @@ async function saveExpiryDate(e){
  if(Number.isNaN(next.getTime())||next.getFullYear()!==year||next.getMonth()!==month-1||next.getDate()!==day){setError("तारीख सही नहीं है।");return;}
  if(!window.confirm(expiryEdit.shopName+" की नई समाप्ति तारीख "+dateText(next)+" तय करें?"))return;
  setBusy(true);setError("");
- try{await updateDoc(doc(db,"shops",expiryEdit.id),{status:"APPROVED",expiresAt:next,updatedAt:serverTimestamp()});await syncPublicReferralCode(shops.find(x=>x.id===expiryEdit.id),next,"APPROVED");setNotice(expiryEdit.shopName+" की समाप्ति तारीख "+dateText(next)+" कर दी गई।");setExpiryEdit(null);
+ try{await updateDoc(doc(db,"shops",expiryEdit.id),{status:"APPROVED",expiresAt:next,updatedAt:serverTimestamp()});await syncPublicReferralCode(shops.find(x=>x.id===expiryEdit.id),next,"APPROVED");setNotice(expiryEdit.shopName+" की समाप्ति तारीख "+dateText(next)+" कर दी गई।");setExpiryEdit(null);}
  catch(e){setError("समाप्ति तारीख नहीं बदली: "+e.message);}
  finally{setBusy(false);}
 }

@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import {signInWithPopup,signOut,onAuthStateChanged} from "firebase/auth";
-import {collection,doc,getDoc,getDocs,onSnapshot,orderBy,query,serverTimestamp,setDoc,addDoc,updateDoc,runTransaction,deleteDoc} from "firebase/firestore";
+import {collection,doc,getDoc,getDocs,onSnapshot,orderBy,query,serverTimestamp,setDoc,addDoc,updateDoc,runTransaction,deleteDoc,writeBatch} from "firebase/firestore";
 import {auth,db,googleProvider} from "./firebase";
 const ADMIN="zaradigitalseva@gmail.com";
 const APP_URL="https://my-shop-seven-bay.vercel.app";
@@ -31,8 +31,8 @@ export default function App(){
  const [form,setForm]=useState({shopName:"",ownerName:"",mobile:"",whatsapp:"",shopType:"किराना",serviceName:"",serviceItems:[{name:"",amount:""}],address:"",city:"",state:""});
  const [adminSearch,setAdminSearch]=useState(""),[adminFilter,setAdminFilter]=useState("ALL"),[adminDaysByShop,setAdminDaysByShop]=useState({});
  const [adminReferralPage,setAdminReferralPage]=useState("redeem"),[showAdminReferralTracking,setShowAdminReferralTracking]=useState(true),[repairReferredShopId,setRepairReferredShopId]=useState(""),[repairReferralCode,setRepairReferralCode]=useState(""),[repairReferrerUid,setRepairReferrerUid]=useState(""),[myReferralRegistrations,setMyReferralRegistrations]=useState([]),[referralContext]=useState(readReferralContext);const [redeemSearch,setRedeemSearch]=useState(""),[redeemStatusFilter,setRedeemStatusFilter]=useState("ALL");
- const [expiryEdit,setExpiryEdit]=useState(null);
- const [bill,setBill]=useState({customerName:"",customerMobile:"",discount:"0",paid:"0"});const [billItems,setBillItems]=useState([{productId:"",qty:"1"}]);const [editingBill,setEditingBill]=useState(null);const [editDraft,setEditDraft]=useState(null);const [billSearch,setBillSearch]=useState("");const [billDate,setBillDate]=useState("");
+ const [expiryEdit,setExpiryEdit]=useState(null);const [membershipPaymentEdit,setMembershipPaymentEdit]=useState(null);const [membershipLedger,setMembershipLedger]=useState(null);const [restoreFile,setRestoreFile]=useState(null);
+ const [bill,setBill]=useState({customerName:"",customerMobile:"",discount:"0",paid:"0"});const [billItems,setBillItems]=useState([{productId:"",qty:"1"}]);const [editingBill,setEditingBill]=useState(null);const [editDraft,setEditDraft]=useState(null);const [editingServiceBill,setEditingServiceBill]=useState(null);const [serviceEditDraft,setServiceEditDraft]=useState(null);const [billSearch,setBillSearch]=useState("");const [billDate,setBillDate]=useState("");
  const [productForm,setProductForm]=useState({name:"",unit:"piece",purchasePrice:"",salePrice:"",stock:""});const [expenseForm,setExpenseForm]=useState({title:"",category:"अन्य",amount:"",date:localDateKey(new Date()),note:""});const [reportMonth,setReportMonth]=useState(localDateKey(new Date()).slice(0,7));const [profileForm,setProfileForm]=useState({shopName:"",ownerName:"",mobile:"",whatsapp:"",shopType:"किराना",address:"",city:"",state:""});
  const [installPrompt,setInstallPrompt]=useState(null),[installHelp,setInstallHelp]=useState(false),[appInstalled,setAppInstalled]=useState(()=>window.matchMedia?.("(display-mode: standalone)")?.matches||window.navigator.standalone===true);
  const isAdmin=user?.email===ADMIN;

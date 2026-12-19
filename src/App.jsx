@@ -164,20 +164,29 @@ function shareSite(){
  }
  async function assignMissingReferralIds(){
   if(!isAdmin){setError("यह सुविधा केवल Admin के लिए है।");return;}
-  const missing=shops.filter(s=>s.status==="APPROVED"&&!s.referralId);
-  if(!missing.length){setNotice("सभी LIVE दुकानों की Referral ID पहले से उपलब्ध है।");return;}
+  const eligible=shops.filter(s=>s.status==="APPROVED");
+  if(!eligible.length){setNotice("अभी कोई LIVE दुकान नहीं है।");return;}
   setBusy(true);setError("");setNotice("");
   try{
    const used=new Set(shops.map(s=>String(s.referralId||"").toUpperCase()).filter(Boolean));
-   let created=0;
-   for(const s of missing){
-    let code;
-    do{code=makeReferralId();}while(used.has(code));
-    const shopRef=doc(db,"shops",s.id),codeRef=doc(db,"publicReferralCodes",code);await runTransaction(db,async tx=>{const existing=await tx.get(codeRef);if(existing.exists()&&existing.data().referrerUid!==s.id)throw new Error("Referral ID टकराव हुआ, दोबारा कोशिश करें।");const latest=await tx.get(shopRef);if(!latest.exists())throw new Error("दुकान का रिकॉर्ड नहीं मिला।");const expiry=latest.data().expiresAt;tx.update(shopRef,{referralId:code,updatedAt:serverTimestamp()});tx.set(codeRef,{referrerUid:s.id,referralCode:code,status:latest.data().status,expiresAt:expiry||null,updatedAt:serverTimestamp()});});
-    used.add(code);created++;
+   let synced=0,created=0;
+   for(const s of eligible){
+    let code=String(s.referralId||"").trim().toUpperCase();
+    if(!/^MSHOP-[A-Z0-9]{8}$/.test(code)){do{code=makeReferralId();}while(used.has(code));used.add(code);created++;}
+    const shopRef=doc(db,"shops",s.id),codeRef=doc(db,"publicReferralCodes",code);
+    await runTransaction(db,async tx=>{
+     const latest=await tx.get(shopRef),existing=await tx.get(codeRef);
+     if(!latest.exists())throw new Error("दुकान का रिकॉर्ड नहीं मिला।");
+     if(existing.exists()&&existing.data().referrerUid!==s.id)throw new Error("Referral ID "+code+" किसी दूसरी दुकान से जुड़ी है।");
+     const data=latest.data(),expiry=data.expiresAt;
+     if(!expiry)throw new Error((data.shopName||s.id)+" की समाप्ति तारीख नहीं मिली।");
+     if(data.referralId!==code)tx.update(shopRef,{referralId:code,updatedAt:serverTimestamp()});
+     tx.set(codeRef,{referrerUid:s.id,referralCode:code,status:data.status,expiresAt:expiry,updatedAt:serverTimestamp()});
+    });
+    synced++;
    }
-   setNotice(created+" पुरानी LIVE दुकानों की Referral ID बना दी गई है। किसी दुकान की सदस्यता या expiry नहीं बदली गई।");
-  }catch(e){setError(e.message||"Referral ID नहीं बन पाई।");}
+   setNotice(synced+" LIVE दुकानों के Referral lookup ठीक किए गए। नई Referral ID "+created+" दुकानों के लिए बनाई गई।");
+  }catch(e){setError(e.message||"Referral lookup अपडेट नहीं हुआ।");}
   finally{setBusy(false);}
  }
  async function addReferralDays(){

@@ -191,6 +191,12 @@ service cloud.firestore {
       match /expenses/{documentId} {
         allow read, write: if isAdmin() || shopIsApproved(shopId);
       }
+      match /customers/{customerId} {
+        allow read, write: if isAdmin() || shopIsApproved(shopId);
+      }
+      match /counters/{counterId} {
+        allow read, write: if isAdmin() || shopIsApproved(shopId);
+      }
     }
 
     // All other collections are denied unless rules are added explicitly.

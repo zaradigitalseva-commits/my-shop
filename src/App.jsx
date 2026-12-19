@@ -40,8 +40,8 @@ export default function App(){
 function shareSite(){
   const referralId=String(shop?.referralId||"").trim();
   const referralLink=referralId?APP_URL+"/?ref="+encodeURIComponent(referralId):APP_URL+"/";
-  const referralLine=referralId?"\\n\\nReferral ID: "+referralId:"";
-  const message=`नमस्ते! 👋\\n\\nयह है MY SHOP — दुकानदारों के लिए आसान ऐप। 🛍️\\n\\nइस ऐप से आप ग्राहक का बिल बना सकते हैं, स्टॉक और बिक्री का हिसाब रख सकते हैं तथा बकाया देख सकते हैं.${referralLine}\\n\\n📲 MY SHOP खोलें और INSTALL करें:\\n${referralLink}\\n\\nधन्यवाद! 🙏`;
+  const referralLine=referralId?"\n\nReferral ID: "+referralId:"";
+  const message=`नमस्ते! 👋\n\nयह है MY SHOP — दुकानदारों के लिए आसान ऐप। 🛍️\n\nइस ऐप से आप ग्राहक का बिल बना सकते हैं, स्टॉक और बिक्री का हिसाब रख सकते हैं तथा बकाया देख सकते हैं.${referralLine}\n\n📲 MY SHOP खोलें और INSTALL करें:\n${referralLink}\n\nधन्यवाद! 🙏`;
   openWhatsAppApp("",message);
  }
  function shareReferral(){

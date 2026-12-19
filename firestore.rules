@@ -262,7 +262,9 @@ service cloud.firestore {
               && request.resource.data.get("paymentHistory", [])[resource.data.get("paymentHistory", []).size()].recordedBy == request.auth.uid
             )
           ));
-        allow delete: if isAdmin();
+        allow delete: if isAdmin() || (shopIsApproved(shopId)
+          && resource.data.get("paid", 0) == 0
+          && resource.data.get("paymentHistory", []).size() == 0);
       }
 
       // Product data: constrained fields, non-negative stock and prices.
@@ -294,7 +296,7 @@ service cloud.firestore {
           && request.resource.data.stock >= 0
           && (request.resource.data.updatedAt == request.time || request.resource.data.get("restoredAt", null) == request.time)
           && request.resource.data.unit == resource.data.unit);
-        allow delete: if isAdmin();
+        allow delete: if isAdmin() || (shopIsApproved(shopId) && resource.data.stock == 0);
       }
 
       // Stock movement records are append-only and must balance mathematically.

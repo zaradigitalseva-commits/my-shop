@@ -37,7 +37,7 @@ service cloud.firestore {
         ])
         && request.resource.data.keys().hasOnly([
           "shopName", "ownerName", "mobile", "whatsapp", "shopType",
-          "serviceName", "serviceItems", "address", "city", "state", "referredByCode", "ownerUid",
+          "serviceName", "serviceItems", "address", "city", "state", "referredByCode", "referredByShopId", "ownerUid",
           "ownerEmail", "status", "createdAt", "updatedAt"
         ])
         && request.resource.data.ownerUid == request.auth.uid
@@ -71,7 +71,33 @@ service cloud.firestore {
             && request.resource.data.referredByCode.matches("MSHOP-[A-Z0-9]{8}")
           )
         )
+        && (
+          !("referredByShopId" in request.resource.data)
+          || (
+            request.resource.data.referredByShopId is string
+            && request.resource.data.referredByShopId.size() >= 10
+            && request.resource.data.referredByShopId != request.auth.uid
+          )
+        )
       );
+
+      // Referral registration ledger: a referred owner can create only their own
+      // entry under the referrer's shop, and the code must match both shop records.
+      match /referrals/{referredShopId} {
+        allow get, list: if isAdmin() || isShopOwner(shopId);
+        allow create: if signedIn()
+          && request.auth.uid == referredShopId
+          && exists(/databases/$(database)/documents/shops/$(shopId))
+          && exists(/databases/$(database)/documents/shops/$(referredShopId))
+          && get(/databases/$(database)/documents/shops/$(shopId)).data.referralId == request.resource.data.referredByCode
+          && get(/databases/$(database)/documents/shops/$(referredShopId)).data.referredByCode == request.resource.data.referredByCode
+          && get(/databases/$(database)/documents/shops/$(referredShopId)).data.referredByShopId == shopId
+          && request.resource.data.referredShopId == referredShopId
+          && request.resource.data.status == "PENDING"
+          && request.resource.data.keys().hasOnly(["referredShopId","referredShopName","ownerName","mobile","whatsapp","referredByCode","status","createdAt"])
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if isAdmin();
+      }
 
       // Admin manages approval/status/expiry. Owners may edit only basic shop profile fields.
       allow update: if isAdmin() || (

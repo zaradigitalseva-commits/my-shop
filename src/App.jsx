@@ -17,7 +17,8 @@ const billQtyLabel=(p,unit)=>qtyOptions(p).find(x=>x.value===unit)?.label||unitI
 const stockLabel=p=>unitInfo(p).stock;
 const dateText=v=>{const d=v?.toDate?v.toDate():v instanceof Date?v:null;return d&&!Number.isNaN(d.getTime())?d.toLocaleDateString("hi-IN"):"—";};
 const dateTimeText=v=>{const d=v?.toDate?v.toDate():v instanceof Date?v:null;return d&&!Number.isNaN(d.getTime())?d.toLocaleString("hi-IN"):"—";};
-const normalizePhone=v=>{let n=String(v||"").replace(/\D/g,"");if(n.startsWith("0")&&n.length===11)n=n.slice(1);if(n.startsWith("91")&&n.length===12)n=n.slice(2);return n.length===10?"91"+n:"";};
+const indianMobileDigits=v=>{let n=String(v||"").replace(/\D/g,"");if(n.startsWith("0")&&n.length===11)n=n.slice(1);if(n.startsWith("91")&&n.length===12)n=n.slice(2);return n.length===10?n:"";};
+const normalizePhone=v=>{const n=indianMobileDigits(v);return n?"91"+n:"";};
 const escapeHtml=v=>String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll(String.fromCharCode(34),"&quot;").replaceAll(String.fromCharCode(39),"&#39;");
 const localDateKey=v=>{const d=v?.toDate?v.toDate():v instanceof Date?v:new Date(v);if(Number.isNaN(d.getTime()))return "";return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
 const readReferralContext=()=>{try{const params=new URLSearchParams(window.location.search),urlCode=(params.get("ref")||"").trim().toUpperCase(),urlUid=(params.get("refUid")||"").trim();if(/^MSHOP-[A-Z0-9]{8}$/.test(urlCode)){const value={code:urlCode,referrerUid:/^[A-Za-z0-9_-]{10,128}$/.test(urlUid)?urlUid:""};localStorage.setItem("myShopReferralContext",JSON.stringify(value));return value;}const saved=JSON.parse(localStorage.getItem("myShopReferralContext")||"null");return saved&&/^MSHOP-[A-Z0-9]{8}$/.test(saved.code)?{code:saved.code,referrerUid:/^[A-Za-z0-9_-]{10,128}$/.test(saved.referrerUid||"")?saved.referrerUid:""}:{code:"",referrerUid:""};}catch{return {code:"",referrerUid:""};}};
@@ -84,6 +85,7 @@ function shareSite(){
   finally{setBusy(false);}
  }
  function restoreDateValues(value){
+  if(value instanceof Date)return value;
   if(Array.isArray(value))return value.map(restoreDateValues);
   if(value&&typeof value==="object"){const out={};for(const [key,item] of Object.entries(value))out[key]=restoreDateValues(item);return out;}
   if(typeof value==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(value)){const d=new Date(value);if(!Number.isNaN(d.getTime()))return d;}
@@ -378,8 +380,8 @@ async function createBill(e){e.preventDefault();setBusy(true);setError("");try{
    for(const x of productSnaps){const oldStock=Number(x.snap.data().stock||0),newStock=oldStock-x.row.baseQty,ledgerRef=doc(collection(db,"shops",user.uid,"stockMovements"));tx.update(x.ref,{stock:newStock,updatedAt:serverTimestamp()});tx.set(ledgerRef,{productId:x.row.productId,productName:x.row.itemName,unit:x.row.unit,oldStock,newStock,delta:-x.row.baseQty,reason:"SALE",billId:billRef.id,billNo:String(next).padStart(4,"0"),createdAt:serverTimestamp(),createdBy:user.uid});}
    const billNo=String(next).padStart(4,"0");
    tx.set(counterRef,{lastNumber:next,updatedAt:serverTimestamp()});
-   tx.set(billRef,{billNo,customerName:bill.customerName.trim(),customerMobile:bill.customerMobile.trim(),items:rows,itemName:rows.map(x=>x.itemName).join(", "),qty:rows.reduce((a,x)=>a+x.qty,0),price:rows[0]?.price||0,discount,total,paid,due:total-paid,paymentHistory:paid>0?[{amount:paid,paidAt:new Date(),recordedBy:user.uid}]:[],createdAt:serverTimestamp(),createdBy:user.uid});
-   const customerKey=normalizePhone(bill.customerMobile);if(customerKey)tx.set(doc(db,"shops",user.uid,"customers",customerKey),{name:bill.customerName.trim(),mobile:bill.customerMobile.trim(),lastBillAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
+   tx.set(billRef,{billNo,customerName:bill.customerName.trim(),customerMobile:indianMobileDigits(bill.customerMobile),items:rows,itemName:rows.map(x=>x.itemName).join(", "),qty:rows.reduce((a,x)=>a+x.qty,0),price:rows[0]?.price||0,discount,total,paid,due:total-paid,paymentHistory:paid>0?[{amount:paid,paidAt:new Date(),recordedBy:user.uid}]:[],createdAt:serverTimestamp(),createdBy:user.uid});
+   const customerKey=normalizePhone(bill.customerMobile);if(customerKey)tx.set(doc(db,"shops",user.uid,"customers",customerKey),{name:bill.customerName.trim(),mobile:indianMobileDigits(bill.customerMobile),lastBillAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
  });
  setBill({customerName:"",customerMobile:"",discount:"0",paid:"0"});
  setBillItems([isServiceBusiness?{serviceIndex:"",qty:"1"}:{productId:"",qty:"1",qtyUnit:""}]);
@@ -418,8 +420,8 @@ function startEditBill(b){
     const current=snap.data(),old=Array.isArray(current.items)?current.items:[];
     if(!old.length||old.some(x=>x.unit!=="service"&&x.productId!==null))throw new Error("यह सर्विस-only बिल नहीं है।");
     const paidNow=Number(current.paid||0);
-    tx.update(billRef,{customerName:serviceEditDraft.customerName.trim(),customerMobile:serviceEditDraft.customerMobile.trim(),items:edited,itemName:edited.map(x=>x.itemName).join(", "),qty:edited.reduce((sum,x)=>sum+x.qty,0),price:edited[0]?.price||0,discount,total,paid:paidNow,due:Math.max(0,total-paidNow),updatedAt:serverTimestamp()});
-    const key=normalizePhone(serviceEditDraft.customerMobile);if(key)tx.set(doc(db,"shops",user.uid,"customers",key),{name:serviceEditDraft.customerName.trim(),mobile:serviceEditDraft.customerMobile.trim(),lastBillAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
+    tx.update(billRef,{customerName:serviceEditDraft.customerName.trim(),customerMobile:indianMobileDigits(serviceEditDraft.customerMobile),items:edited,itemName:edited.map(x=>x.itemName).join(", "),qty:edited.reduce((sum,x)=>sum+x.qty,0),price:edited[0]?.price||0,discount,total,paid:paidNow,due:Math.max(0,total-paidNow),updatedAt:serverTimestamp()});
+    const key=normalizePhone(serviceEditDraft.customerMobile);if(key)tx.set(doc(db,"shops",user.uid,"customers",key),{name:serviceEditDraft.customerName.trim(),mobile:indianMobileDigits(serviceEditDraft.customerMobile),lastBillAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
    });
    setEditingServiceBill(null);setServiceEditDraft(null);setNotice("सर्विस बिल अपडेट हो गया। भुगतान हिस्ट्री सुरक्षित रही और स्टॉक में कोई बदलाव नहीं हुआ।");
   }catch(err){setError(err.message||"सर्विस बिल अपडेट नहीं हो पाया।");}
@@ -444,8 +446,8 @@ function startEditBill(b){
     const refs=[];for(const a of changes.values()){const ref=doc(db,"shops",user.uid,"products",a.productId);refs.push({a,ref,snap:await tx.get(ref)});}
     for(const x of refs){if(!x.snap.exists())throw new Error(x.a.name+" का सामान स्टॉक में नहीं मिला।");if(Number(x.snap.data().stock||0)+x.a.oldQty-x.a.newQty<0)throw new Error(x.a.name+" का स्टॉक कम है।");}
     for(const x of refs){const oldStock=Number(x.snap.data().stock||0),newStock=oldStock+x.a.oldQty-x.a.newQty;if(newStock!==oldStock){const ledgerRef=doc(collection(db,"shops",user.uid,"stockMovements"));tx.update(x.ref,{stock:newStock,updatedAt:serverTimestamp()});tx.set(ledgerRef,{productId:x.a.productId,productName:x.snap.data().name||x.a.name,unit:productUnit(x.snap.data()),oldStock,newStock,delta:newStock-oldStock,reason:"BILL_EDIT",billId:editingBill.id,billNo:current.billNo||"",createdAt:serverTimestamp(),createdBy:user.uid});}}
-    const paidNow=Number(current.paid||0);tx.update(billRef,{customerName:editDraft.customerName.trim(),customerMobile:editDraft.customerMobile.trim(),items:edited,itemName:edited.map(x=>x.itemName).join(", "),qty:edited.reduce((sum,x)=>sum+x.qty,0),price:edited[0]?.price||0,discount,total,paid:paidNow,due:Math.max(0,total-paidNow),updatedAt:serverTimestamp()});
-    const customerKey=normalizePhone(editDraft.customerMobile);if(customerKey)tx.set(doc(db,"shops",user.uid,"customers",customerKey),{name:editDraft.customerName.trim(),mobile:editDraft.customerMobile.trim(),lastBillAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
+    const paidNow=Number(current.paid||0);tx.update(billRef,{customerName:editDraft.customerName.trim(),customerMobile:indianMobileDigits(editDraft.customerMobile),items:edited,itemName:edited.map(x=>x.itemName).join(", "),qty:edited.reduce((sum,x)=>sum+x.qty,0),price:edited[0]?.price||0,discount,total,paid:paidNow,due:Math.max(0,total-paidNow),updatedAt:serverTimestamp()});
+    const customerKey=normalizePhone(editDraft.customerMobile);if(customerKey)tx.set(doc(db,"shops",user.uid,"customers",customerKey),{name:editDraft.customerName.trim(),mobile:indianMobileDigits(editDraft.customerMobile),lastBillAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
    });
    setEditingBill(null);setEditDraft(null);setNotice("बिल अपडेट हो गया। स्टॉक और भुगतान हिस्ट्री सुरक्षित है।");
   }catch(err){setError(err.message||"बिल अपडेट नहीं हो पाया।");}finally{setBusy(false);}

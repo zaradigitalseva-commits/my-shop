@@ -99,6 +99,7 @@ service cloud.firestore {
         && request.resource.data.referralDaysUsed == resource.data.get("referralDaysUsed", 0) + resource.data.referralDaysAvailable
         && request.resource.data.referralDaysHistory is list
         && request.resource.data.referralDaysHistory.size() == resource.data.get("referralDaysHistory", []).size() + 1
+        && request.resource.data.referralDaysHistory.toSet().hasAll(resource.data.get("referralDaysHistory", []).toSet())
         && request.resource.data.referralDaysHistory[resource.data.get("referralDaysHistory", []).size()].days == resource.data.referralDaysAvailable
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           "expiresAt", "referralDaysAvailable", "referralDaysUsed", "referralDaysHistory", "updatedAt"
@@ -132,6 +133,7 @@ service cloud.firestore {
         && (resource.data.get("referralDaysAvailable", 0) - request.resource.data.referralDaysAvailable) % 30 == 0
         && request.resource.data.referralRedemptionHistory is list
         && request.resource.data.referralRedemptionHistory.size() == resource.data.get("referralRedemptionHistory", []).size() + 1
+        && request.resource.data.referralRedemptionHistory.toSet().hasAll(resource.data.get("referralRedemptionHistory", []).toSet())
         && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].days
           == (resource.data.get("referralDaysAvailable", 0) - request.resource.data.referralDaysAvailable)
         && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].amount

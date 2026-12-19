@@ -430,3 +430,42 @@ button{font-size:13px}
  .bill-amount .link-btn{width:auto;min-height:30px;padding:7px 9px}
  .link-btn{font-size:10px}
 }
+
+
+/* Compact new-bill screen */
+.new-bill-card{padding:16px}
+.new-bill-card h2{margin-bottom:10px}
+.new-bill-form .form-grid{gap:10px;margin-top:10px}
+.new-bill-customer{grid-template-columns:repeat(2,minmax(0,1fr))}
+.new-bill-customer label{gap:5px;font-size:12px}
+.new-bill-customer input{padding:9px 10px;min-height:38px;border-radius:9px}
+.bill-book{margin-top:10px}
+.bill-book table{min-width:570px;table-layout:fixed;font-size:11px}
+.bill-book th,.bill-book td{padding:7px 6px;line-height:1.3}
+.bill-book th{font-size:10px;letter-spacing:0}
+.bill-book th:nth-child(1),.bill-book td:nth-child(1){width:5%}
+.bill-book th:nth-child(2),.bill-book td:nth-child(2){width:31%}
+.bill-book th:nth-child(3),.bill-book td:nth-child(3){width:23%}
+.bill-book th:nth-child(4),.bill-book td:nth-child(4){width:14%}
+.bill-book th:nth-child(5),.bill-book td:nth-child(5){width:13%}
+.bill-book th:nth-child(6),.bill-book td:nth-child(6){width:14%}
+.bill-book input,.bill-book select{padding:7px 6px;min-height:34px;border-radius:8px;font-size:11px}
+.bill-book td small{font-size:10px;margin-top:3px;line-height:1.25}
+.remove-bill-item{color:#be123c;background:#fff1f2;border:1px solid #fecdd3;border-radius:8px;padding:6px 7px;white-space:nowrap;font-size:10px}
+.add-bill-item{margin-top:9px;padding:9px 12px}
+.new-bill-form>.form-grid:not(.new-bill-customer){margin-top:10px}
+.new-bill-form .bill-preview{padding:10px 12px;margin-top:10px}
+.new-bill-form>.btn.primary{margin-top:10px;padding:11px}
+@media(max-width:760px){
+ .new-bill-card{padding:13px}
+ .new-bill-customer{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+ .new-bill-form .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .bill-book table{min-width:540px}
+ .bill-book th,.bill-book td{padding:6px 5px}
+ .bill-book input,.bill-book select{padding:6px 5px;min-height:32px;font-size:10px}
+}
+@media(max-width:380px){
+ .bill-book table{min-width:520px}
+ .new-bill-customer label{font-size:11px}
+ .new-bill-customer input{padding:8px}
+}

@@ -469,3 +469,22 @@ button{font-size:13px}
  .new-bill-customer label{font-size:11px}
  .new-bill-customer input{padding:8px}
 }
+
+/* Admin dashboard: clearer shop records and compact action area */
+.admin-shop-table table{min-width:980px;width:100%;table-layout:auto}
+.admin-shop-table th,.admin-shop-table td{padding:10px 9px;vertical-align:top;line-height:1.45}
+.admin-shop-table td:first-child{min-width:250px;max-width:330px;overflow-wrap:anywhere}
+.admin-shop-table td:first-child small{display:block;line-height:1.55;margin-top:4px}
+.admin-shop-table td:nth-child(2){min-width:145px;white-space:nowrap}
+.admin-shop-table td:nth-child(3){min-width:150px;max-width:220px;white-space:normal}
+.admin-shop-table td:nth-child(4){min-width:125px;white-space:nowrap}
+.admin-shop-table td:last-child{min-width:210px}
+.admin-shop-table .actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.admin-shop-table .actions select{max-width:145px;min-height:32px;font-size:11px;padding:5px 7px}
+.admin-shop-uid{display:inline-block;margin-top:4px;padding:3px 6px;border-radius:6px;background:#eef2ff;color:#3730a3;font-size:10px;overflow-wrap:anywhere}
+@media(max-width:760px){
+ .admin-shop-table table{min-width:940px}
+ .admin-shop-table th,.admin-shop-table td{padding:8px 7px;font-size:11px}
+ .admin-shop-table td:first-child{min-width:220px}
+ .admin-shop-table td:last-child{min-width:190px}
+}

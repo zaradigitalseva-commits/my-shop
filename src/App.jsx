@@ -86,8 +86,7 @@ function shareSite(){
  async function saveProfile(e){e.preventDefault();if(!user||!shop)return;const data={shopName:profileForm.shopName.trim(),ownerName:profileForm.ownerName.trim(),mobile:profileForm.mobile.trim(),whatsapp:profileForm.whatsapp.trim(),shopType:profileForm.shopType,address:profileForm.address.trim(),city:profileForm.city.trim(),state:profileForm.state.trim()};if(!data.shopName||!data.ownerName||!data.mobile){setError("दुकान, मालिक और मोबाइल का नाम भरना जरूरी है।");return;}setBusy(true);setError("");try{await updateDoc(doc(db,"shops",user.uid),{...data,profileUpdatedAt:serverTimestamp()});setNotice("दुकान की प्रोफाइल सेव हो गई।");}catch(e){setError("प्रोफाइल सेव नहीं हुई: "+e.message);}finally{setBusy(false);}}
  async function reloadShop(){if(!user)return;setBusy(true);setError("");try{const snap=await getDoc(doc(db,"shops",user.uid));setShop(snap.exists()?{id:snap.id,...snap.data()}:null);setShopLoadFailed(false);}catch(e){setShopLoadFailed(true);setError("दुकान का डेटा अभी नहीं मिला। इंटरनेट/Firebase कनेक्शन जाँचें। ("+e.message+")");}finally{setBusy(false);}}
  async function login(){setBusy(true);setError("");try{await signInWithPopup(auth,googleProvider);}catch(e){setError(e.message);}finally{setBusy(false);}}
- async function register(e){e.preventDefault();if(!user)return;if(form.shopType==="सर्विस"&&(!form.serviceName.trim()||!Array.isArray(form.serviceItems)||!form.serviceItems.length||form.serviceItems.some(x=>!String(x.name||"").trim()||String(x.amount??"").trim()===""))){setError("कृपया हर सर्विस का नाम और उसका चार्ज भरें।");return;}setBusy(true);setError("");try{const ref=doc(db,"shops",user.uid),old=await getDoc(ref);if(old.exists())throw new Error("आपका रजिस्ट्रेशन पहले से मौजूद है। Admin से संपर्क करें।");const urlParams=new URLSearchParams(window.location.search);const rawReferral=String(urlParams.get("ref")||referralContext.code||"").trim().toUpperCase();if(rawReferral&&!/^MSHOP-[A-Z0-9]{8}$/.test(rawReferral))throw new Error("Referral लिंक सही नहीं है। दुकान का रजिस्ट्रेशन करने के लिए सही लिंक खोलें।");const rawReferrerUid=String(urlParams.get("refUid")||referralContext.referrerUid||"").trim();const validReferrerUid=/^[A-Za-z0-9_-]{10,128}$/.test(rawReferrerUid)&&rawReferrerUid!==user.uid?rawReferrerUid:"";const referralFields=rawReferral?{referredByCode:rawReferral,...(validReferrerUid?{referredByShopId:validReferrerUid}:{})}:{};await setDoc(ref,{...form,...referralFields,ownerUid:user.uid,ownerEmail:user.email,status:"PENDING",createdAt:serverTimestamp(),updatedAt:serverTimestamp()});if(rawReferral&&validReferrerUid){try{await setDoc(doc(db,"shops",validReferrerUid,"referrals",user.uid),{referredShopId:user.uid,referredShopName:form.shopName,ownerName:form.ownerName,mobile:form.mobile,whatsapp:form.whatsapp||"",referredByCode:rawReferral,status:"PENDING",createdAt:serverTimestamp()});}catch(referralWriteError){console.warn("Referral owner ledger write failed; Admin tracking remains on the shop registration record.",referralWriteError);}}setShop({id:user.uid,...form,...referralFields,ownerUid:user.uid,ownerEmail:user.email,status:"PENDING"});setNotice("रजिस्ट्रेशन सफल! Admin की मंज़ूरी का इंतज़ार करें।");}catch(e){setError(e.message);}finally{setBusy(false);}}
- async function changeStatus(id,status){try{await updateDoc(doc(db,"shops",id),{status,updatedAt:serverTimestamp()});setNotice("दुकान की स्थिति अपडेट हो गई।");}catch(e){setError(e.message);}}
+ async function register(e){e.preventDefault();if(!user)return;if(form.shopType==="सर्विस"&&(!form.serviceName.trim()||!Array.isArray(form.serviceItems)||!form.serviceItems.length||form.serviceItems.some(x=>!String(x.name||"").trim()||String(x.amount??"").trim()===""))){setError("कृपया हर सर्विस का नाम और उसका चार्ज भरें।");return;}setBusy(true);setError("");try{const ref=doc(db,"shops",user.uid),old=await getDoc(ref);if(old.exists())throw new Error("आपका रजिस्ट्रेशन पहले से मौजूद है। Admin से संपर्क करें।");const urlParams=new URLSearchParams(window.location.search);const rawReferral=String(urlParams.get("ref")||referralContext.code||"").trim().toUpperCase();if(rawReferral&&!/^MSHOP-[A-Z0-9]{8}$/.test(rawReferral))throw new Error("Referral लिंक सही नहीं है। दुकान का रजिस्ट्रेशन करने के लिए सही लिंक खोलें।");const rawReferrerUid=String(urlParams.get("refUid")||referralContext.referrerUid||"").trim();let referrer=null;if(rawReferral){if(!/^[A-Za-z0-9_-]{10,128}$/.test(rawReferrerUid)||rawReferrerUid===user.uid)throw new Error("Referral लिंक अधूरा है। रेफर करने वाले से नया Referral लिंक मँगाएँ।");const referrerSnap=await getDoc(doc(db,"shops",rawReferrerUid));if(!referrerSnap.exists())throw new Error("Referral लिंक में दी गई दुकान नहीं मिली।");referrer=referrerSnap.data();if(String(referrer.referralId||"").trim().toUpperCase()!==rawReferral||referrer.status!=="APPROVED")throw new Error("Referral ID और दुकान का रिकॉर्ड मेल नहीं खाते या रेफर करने वाली दुकान LIVE नहीं है।");}const referralFields=rawReferral?{referredByCode:rawReferral,referredByShopId:rawReferrerUid}:{};await setDoc(ref,{...form,...referralFields,ownerUid:user.uid,ownerEmail:user.email,status:"PENDING",createdAt:serverTimestamp(),updatedAt:serverTimestamp()});if(rawReferral){await setDoc(doc(db,"shops",rawReferrerUid,"referrals",user.uid),{referredShopId:user.uid,referredShopName:form.shopName,ownerName:form.ownerName,mobile:form.mobile,whatsapp:form.whatsapp||"",referredByCode:rawReferral,status:"PENDING",createdAt:serverTimestamp()});}setShop({id:user.uid,...form,...referralFields,ownerUid:user.uid,ownerEmail:user.email,status:"PENDING"});localStorage.removeItem("myShopReferralContext");if(window.location.search){const cleanUrl=window.location.pathname+window.location.hash;window.history.replaceState({},document.title,cleanUrl);}setNotice("रजिस्ट्रेशन सफल! Admin की मंज़ूरी का इंतज़ार करें।");}catch(e){setError(e.message);}finally{setBusy(false);}} async function changeStatus(id,status){try{await updateDoc(doc(db,"shops",id),{status,updatedAt:serverTimestamp()});setNotice("दुकान की स्थिति अपडेट हो गई।");}catch(e){setError(e.message);}}
  async function approveShop(id,selectedDays=30){
   const days=Math.max(1,Math.min(3650,Number(selectedDays)||30)),now=new Date();
   let newReferralId;
@@ -98,28 +97,30 @@ function shareSite(){
     const newShopRef=doc(db,"shops",id),newShopSnap=await tx.get(newShopRef);
     if(!newShopSnap.exists())throw new Error("दुकान का रिकॉर्ड नहीं मिला।");
     const newShop=newShopSnap.data(),firstApproval=["PENDING","REJECTED"].includes(newShop.status)&&!newShop.approvedAt;
-    const referralLedgerRef=newShop.referredByShopId?doc(db,"shops",newShop.referredByShopId,"referrals",id):null;
-    const referralLedgerSnap=referralLedgerRef?await tx.get(referralLedgerRef):null;
+    const referralCode=String(newShop.referredByCode||"").trim().toUpperCase();
+    let referrerUid=String(newShop.referredByShopId||"").trim();
+    if(!referrerUid&&/^MSHOP-[A-Z0-9]{8}$/.test(referralCode)){referrerUid=shops.find(x=>String(x.referralId||"").toUpperCase()===referralCode&&x.id!==id)?.id||"";}
+    const referrerRef=referrerUid&&referrerUid!==id?doc(db,"shops",referrerUid):null;
+    const referrerSnap=referrerRef?await tx.get(referrerRef):null;
+    const ledgerRef=referrerRef?doc(db,"shops",referrerUid,"referrals",id):null;
+    const ledgerSnap=ledgerRef?await tx.get(ledgerRef):null;
     const code=newShop.referralId||newReferralId;
     const updates={status:"APPROVED",approvedAt:newShop.approvedAt||serverTimestamp(),expiresAt:new Date(now.getTime()+days*86400000),referralId:code,updatedAt:serverTimestamp()};
-    const referralCode=String(newShop.referredByCode||"").trim().toUpperCase();
-    const referrer=firstApproval&&/^MSHOP-[A-Z0-9]{8}$/.test(referralCode)?shops.find(s=>s.referralId===referralCode&&s.id!==id):null;
-    if(referrer&&!newShop.referralRewardedTo){
-     const referrerRef=doc(db,"shops",referrer.id),referrerSnap=await tx.get(referrerRef);
-     if(referrerSnap.exists()){
-      const referrerData=referrerSnap.data();
-      const referrerExpiry=referrerData.expiresAt?.toDate?referrerData.expiresAt.toDate():referrerData.expiresAt instanceof Date?referrerData.expiresAt:null;
-      const eligibleReferrer=referrerData.referralId===referralCode&&referrerData.status==="APPROVED"&&referrerExpiry&&referrerExpiry.getTime()>now.getTime();
-      if(eligibleReferrer){
-       tx.update(referrerRef,{referralCount:Number(referrerData.referralCount||0)+1,referralDaysEarned:Number(referrerData.referralDaysEarned||0)+30,referralDaysAvailable:Number(referrerData.referralDaysAvailable||0)+30,referralHistory:[...(Array.isArray(referrerData.referralHistory)?referrerData.referralHistory:[]),{referredShopId:id,referredShopName:newShop.shopName||"नई दुकान",referredOwnerName:newShop.ownerName||"",referredOwnerMobile:newShop.mobile||"",referredOwnerWhatsApp:newShop.whatsapp||"",referredByCode:referralCode,approvedAt:new Date(),rewardDays:30}],updatedAt:serverTimestamp()});
-       updates.referralRewardedTo=referrer.id;
-       updates.referralRewardedAt=serverTimestamp();
-       awardedDays=30;
-      }
-     }
+    const referrerData=referrerSnap?.exists()?referrerSnap.data():null;
+    const validReferrer=!!referrerData&&referrerData.referralId===referralCode&&referrerData.status==="APPROVED";
+    if(validReferrer&&ledgerRef){
+     const ledgerData={referredShopId:id,referredShopName:newShop.shopName||"नई दुकान",ownerName:newShop.ownerName||"",mobile:newShop.mobile||"",whatsapp:newShop.whatsapp||"",referredByCode:referralCode,status:"APPROVED",createdAt:newShop.createdAt||serverTimestamp(),approvedAt:serverTimestamp(),updatedAt:serverTimestamp()};
+     if(ledgerSnap?.exists())tx.update(ledgerRef,ledgerData);else tx.set(ledgerRef,ledgerData);
+    }
+    const referrerExpiry=referrerData?.expiresAt?.toDate?referrerData.expiresAt.toDate():referrerData?.expiresAt instanceof Date?referrerData.expiresAt:null;
+    const eligibleReferrer=validReferrer&&referrerExpiry&&referrerExpiry.getTime()>now.getTime();
+    if(firstApproval&&eligibleReferrer&&!newShop.referralRewardedTo){
+     tx.update(referrerRef,{referralCount:Number(referrerData.referralCount||0)+1,referralDaysEarned:Number(referrerData.referralDaysEarned||0)+30,referralDaysAvailable:Number(referrerData.referralDaysAvailable||0)+30,referralHistory:[...(Array.isArray(referrerData.referralHistory)?referrerData.referralHistory:[]),{referredShopId:id,referredShopName:newShop.shopName||"नई दुकान",referredOwnerName:newShop.ownerName||"",referredOwnerMobile:newShop.mobile||"",referredOwnerWhatsApp:newShop.whatsapp||"",referredByCode:referralCode,approvedAt:new Date(),rewardDays:30}],updatedAt:serverTimestamp()});
+     updates.referralRewardedTo=referrerUid;
+     updates.referralRewardedAt=serverTimestamp();
+     awardedDays=30;
     }
     tx.update(newShopRef,updates);
-    if(referralLedgerRef&&referralLedgerSnap?.exists())tx.update(referralLedgerRef,{status:"APPROVED",approvedAt:serverTimestamp(),updatedAt:serverTimestamp()});
    });
    setNotice("दुकान "+days+" दिनों के लिए LIVE हो गई।"+(awardedDays?" रेफर करने वाली दुकान के Referral बैलेंस में 30 दिन जुड़ गए हैं। वह Dashboard के Add Days बटन से अवधि बढ़ा सकती है।":""));
   }catch(e){setError(e.message||"दुकान APPROVE नहीं हो पाई।");}

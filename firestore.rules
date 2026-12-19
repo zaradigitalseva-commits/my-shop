@@ -177,25 +177,201 @@ service cloud.firestore {
         ]);
       allow delete: if isAdmin();
 
-      // Shop-owned data collections. Keep this allowlist explicit:
-      // a recursive wildcard here would also override the stricter referrals rules.
-      match /bills/{documentId} {
-        allow read, write: if isAdmin() || shopIsApproved(shopId);
+      // Bills: owners may create, edit and collect payments only with valid totals.
+      match /bills/{billId} {
+        allow read: if isAdmin() || shopIsApproved(shopId);
+        allow create: if isAdmin() || (shopIsApproved(shopId)
+          && request.resource.data.keys().hasOnly([
+            "billNo","customerName","customerMobile","items","itemName","qty","price",
+            "discount","total","paid","due","paymentHistory","createdAt","createdBy"
+          ])
+          && request.resource.data.keys().hasAll([
+            "billNo","customerName","customerMobile","items","discount","total","paid","due","paymentHistory","createdAt","createdBy"
+          ])
+          && request.resource.data.billNo is string
+          && request.resource.data.customerName is string
+          && request.resource.data.customerName.size() > 0
+          && request.resource.data.customerMobile is string
+          && request.resource.data.customerMobile.matches("[0-9]{10}")
+          && request.resource.data.items is list
+          && request.resource.data.items.size() > 0
+          && request.resource.data.items.size() <= 100
+          && request.resource.data.discount is number
+          && request.resource.data.discount >= 0
+          && request.resource.data.total is number
+          && request.resource.data.total >= 0
+          && request.resource.data.paid is number
+          && request.resource.data.paid >= 0
+          && request.resource.data.paid <= request.resource.data.total
+          && request.resource.data.due == request.resource.data.total - request.resource.data.paid
+          && request.resource.data.paymentHistory is list
+          && request.resource.data.paymentHistory.size() <= 100
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.createdBy == request.auth.uid);
+        allow update: if isAdmin() || (shopIsApproved(shopId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            "customerName","customerMobile","items","itemName","qty","price","discount",
+            "total","paid","due","paymentHistory","updatedAt"
+          ])
+          && request.resource.data.customerName is string
+          && request.resource.data.customerName.size() > 0
+          && request.resource.data.customerMobile is string
+          && request.resource.data.customerMobile.matches("[0-9]{10}")
+          && request.resource.data.items is list
+          && request.resource.data.items.size() > 0
+          && request.resource.data.items.size() <= 100
+          && request.resource.data.discount is number
+          && request.resource.data.discount >= 0
+          && request.resource.data.total is number
+          && request.resource.data.total >= 0
+          && request.resource.data.paid is number
+          && request.resource.data.paid >= resource.data.paid
+          && request.resource.data.paid <= request.resource.data.total
+          && request.resource.data.due == request.resource.data.total - request.resource.data.paid
+          && request.resource.data.paymentHistory is list
+          && request.resource.data.paymentHistory.size() <= 100
+          && request.resource.data.paymentHistory.toSet().hasAll(resource.data.paymentHistory.toSet())
+          && (
+            request.resource.data.paid == resource.data.paid
+            || (
+              request.resource.data.paymentHistory.size() == resource.data.paymentHistory.size() + 1
+              && request.resource.data.paymentHistory[resource.data.paymentHistory.size()].amount == request.resource.data.paid - resource.data.paid
+              && request.resource.data.paymentHistory[resource.data.paymentHistory.size()].recordedBy == request.auth.uid
+            )
+          ));
+        allow delete: if isAdmin();
       }
-      match /products/{documentId} {
-        allow read, write: if isAdmin() || shopIsApproved(shopId);
+
+      // Product data: constrained fields, non-negative stock and prices.
+      match /products/{productId} {
+        allow read: if isAdmin() || shopIsApproved(shopId);
+        allow create: if isAdmin() || (shopIsApproved(shopId)
+          && request.resource.data.keys().hasOnly(["name","unit","purchasePrice","salePrice","stock","createdAt","updatedAt"])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.unit in ["piece","kg","liter","meter","feet","inch","dozen","packet","box"]
+          && request.resource.data.purchasePrice is number
+          && request.resource.data.purchasePrice >= 0
+          && request.resource.data.salePrice is number
+          && request.resource.data.salePrice >= 0
+          && request.resource.data.stock is number
+          && request.resource.data.stock >= 0
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time);
+        allow update: if isAdmin() || (shopIsApproved(shopId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["name","purchasePrice","salePrice","stock","updatedAt"])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.purchasePrice is number
+          && request.resource.data.purchasePrice >= 0
+          && request.resource.data.salePrice is number
+          && request.resource.data.salePrice >= 0
+          && request.resource.data.stock is number
+          && request.resource.data.stock >= 0
+          && request.resource.data.unit == resource.data.unit);
+        allow delete: if isAdmin();
       }
-      match /stockMovements/{documentId} {
-        allow read, write: if isAdmin() || shopIsApproved(shopId);
+
+      // Stock movement records are append-only and must balance mathematically.
+      match /stockMovements/{movementId} {
+        allow read: if isAdmin() || shopIsApproved(shopId);
+        allow create: if isAdmin() || (shopIsApproved(shopId)
+          && request.resource.data.keys().hasOnly([
+            "productId","productName","unit","oldStock","newStock","delta","reason",
+            "billId","billNo","createdAt","createdBy"
+          ])
+          && request.resource.data.productId is string
+          && request.resource.data.productName is string
+          && request.resource.data.unit in ["piece","kg","liter","meter","feet","inch","dozen","packet","box"]
+          && request.resource.data.oldStock is number
+          && request.resource.data.oldStock >= 0
+          && request.resource.data.newStock is number
+          && request.resource.data.newStock >= 0
+          && request.resource.data.delta == request.resource.data.newStock - request.resource.data.oldStock
+          && request.resource.data.reason in ["OPENING_STOCK","SALE","MANUAL_ADJUSTMENT","BILL_EDIT","BILL_DELETE"]
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.createdBy == request.auth.uid);
+        allow update, delete: if isAdmin();
       }
-      match /expenses/{documentId} {
-        allow read, write: if isAdmin() || shopIsApproved(shopId);
+
+      // Expenses are append-only except for a one-way cancellation marker.
+      match /expenses/{expenseId} {
+        allow read: if isAdmin() || shopIsApproved(shopId);
+        allow create: if isAdmin() || (shopIsApproved(shopId)
+          && request.resource.data.keys().hasOnly(["title","category","amount","date","note","createdAt","createdBy"])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.category is string
+          && request.resource.data.amount is number
+          && request.resource.data.amount > 0
+          && request.resource.data.date is string
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.createdBy == request.auth.uid);
+        allow update: if isAdmin() || (shopIsApproved(shopId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["cancelled","cancelledAt","cancelledBy"])
+          && resource.data.get("cancelled", false) == false
+          && request.resource.data.cancelled == true
+          && request.resource.data.cancelledAt == request.time
+          && request.resource.data.cancelledBy == request.auth.uid);
+        allow delete: if isAdmin();
       }
+
+      // Customer identity records may be maintained by this shop only.
       match /customers/{customerId} {
-        allow read, write: if isAdmin() || shopIsApproved(shopId);
+        allow read: if isAdmin() || shopIsApproved(shopId);
+        allow create, update: if isAdmin() || (shopIsApproved(shopId)
+          && request.resource.data.keys().hasOnly(["name","mobile","lastBillAt","updatedAt"])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.mobile is string
+          && request.resource.data.mobile.matches("[0-9]{10}")
+          && customerId == request.resource.data.mobile.replace("+91","")
+          && request.resource.data.lastBillAt == request.time
+          && request.resource.data.updatedAt == request.time);
+        allow delete: if isAdmin();
       }
+
+      // Bill-number counter may only advance by one at a time.
       match /counters/{counterId} {
-        allow read, write: if isAdmin() || shopIsApproved(shopId);
+        allow read: if isAdmin() || shopIsApproved(shopId);
+        allow create: if isAdmin() || (shopIsApproved(shopId)
+          && counterId == "bill-number"
+          && request.resource.data.keys().hasOnly(["lastNumber","updatedAt"])
+          && request.resource.data.lastNumber == 1
+          && request.resource.data.updatedAt == request.time);
+        allow update: if isAdmin() || (shopIsApproved(shopId)
+          && counterId == "bill-number"
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["lastNumber","updatedAt"])
+          && request.resource.data.lastNumber == resource.data.lastNumber + 1
+          && request.resource.data.updatedAt == request.time);
+        allow delete: if isAdmin();
+      }
+
+      // Membership payment receipts are Admin-created and immutable.
+      match /membershipPayments/{paymentId} {
+        allow read: if isAdmin() || isShopOwner(shopId);
+        allow create: if isAdmin()
+          && request.resource.data.keys().hasOnly([
+            "shopId","shopName","ownerName","amount","currency","months","days","utr","method",
+            "note","status","previousExpiry","newExpiry","recordedAt","recordedByUid","recordedByEmail"
+          ])
+          && request.resource.data.shopId == shopId
+          && request.resource.data.amount is number
+          && request.resource.data.amount > 0
+          && request.resource.data.currency == "INR"
+          && request.resource.data.months is int
+          && request.resource.data.days is int
+          && ((request.resource.data.months > 0 && request.resource.data.days == 0)
+            || (request.resource.data.days > 0 && request.resource.data.months == 0))
+          && request.resource.data.utr is string
+          && request.resource.data.method in ["UPI","BANK","CASH"]
+          && request.resource.data.status == "RECORDED"
+          && request.resource.data.newExpiry is timestamp
+          && (request.resource.data.previousExpiry == null || request.resource.data.previousExpiry is timestamp)
+          && request.resource.data.recordedAt == request.time
+          && request.resource.data.recordedByUid == request.auth.uid
+          && request.resource.data.recordedByEmail == request.auth.token.email;
+        allow update, delete: if false;
       }
     }
 

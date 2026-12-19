@@ -125,7 +125,8 @@ service cloud.firestore {
         && request.resource.data.status == resource.data.status
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.ownerEmail == resource.data.ownerEmail
-        && request.resource.data.referralDaysAvailable is number
+        && request.resource.data.referralDaysAvailable is int
+        && request.resource.data.referralDaysAvailable >= 0
         && request.resource.data.referralDaysAvailable < resource.data.get("referralDaysAvailable", 0)
         && request.resource.data.referralDaysRedeemed == resource.data.get("referralDaysRedeemed", 0)
           + (resource.data.get("referralDaysAvailable", 0) - request.resource.data.referralDaysAvailable)

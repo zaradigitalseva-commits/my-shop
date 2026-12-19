@@ -9,11 +9,23 @@ createRoot(document.getElementById("root")).render(
   </React.StrictMode>
 );
 
-// Cache only the app shell. Firebase/auth/customer data always stays network-only.
-if ("serviceWorker" in navigator && import.meta.env.PROD) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch((error) => {
-      console.error("MY SHOP offline support could not be registered:", error);
-    });
+// Temporarily disable the MY SHOP service worker and remove its old shell cache.
+// This forces the next page load to fetch the current app files directly.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", async () => {
+    try {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registrations.map((registration) => registration.unregister()));
+      if ("caches" in window) {
+        const keys = await caches.keys();
+        await Promise.all(
+          keys
+            .filter((key) => key.startsWith("my-shop-shell-"))
+            .map((key) => caches.delete(key))
+        );
+      }
+    } catch (error) {
+      console.error("MY SHOP cache cleanup failed:", error);
+    }
   });
 }

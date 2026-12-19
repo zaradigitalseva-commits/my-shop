@@ -410,7 +410,7 @@ function startEditBill(b){
   try{
    const edited=serviceEditDraft.items.map(row=>{
     const index=Number(row.serviceIndex),service=shop?.serviceItems?.[index],qty=Number(row.qty),price=Number(row.price);
-    if(!service||!String(service.name||"").trim())throw new Error("हर पंक्ति में सही सर्विस चुनें।");
+    if(row.serviceIndex===""||!service||!String(service.name||"").trim())throw new Error("हर पंक्ति में सही सर्विस चुनें।");
     if(!Number.isFinite(qty)||qty<=0||!Number.isFinite(price)||price<0)throw new Error("मात्रा शून्य से अधिक और दर शून्य या उससे अधिक होनी चाहिए।");
     return {productId:null,serviceIndex:index,itemName:service.name,qty,unit:"service",qtyUnit:"service",billUnit:"बार",baseQty:qty,price,costPrice:null,amount:qty*price};
    });

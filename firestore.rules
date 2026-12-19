@@ -37,7 +37,7 @@ service cloud.firestore {
         ])
         && request.resource.data.keys().hasOnly([
           "shopName", "ownerName", "mobile", "whatsapp", "shopType",
-          "address", "city", "state", "referredByCode", "ownerUid",
+          "serviceName", "serviceItems", "address", "city", "state", "referredByCode", "ownerUid",
           "ownerEmail", "status", "createdAt", "updatedAt"
         ])
         && request.resource.data.ownerUid == request.auth.uid
@@ -50,6 +50,15 @@ service cloud.firestore {
         && request.resource.data.mobile is string
         && request.resource.data.whatsapp is string
         && request.resource.data.shopType is string
+        && (
+          request.resource.data.shopType != "सर्विस"
+          || (
+            request.resource.data.serviceName is string
+            && request.resource.data.serviceName.size() > 0
+            && request.resource.data.serviceItems is list
+            && request.resource.data.serviceItems.size() > 0
+          )
+        )
         && request.resource.data.address is string
         && request.resource.data.city is string
         && request.resource.data.state is string

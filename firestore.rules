@@ -315,7 +315,7 @@ service cloud.firestore {
           && request.resource.data.newStock is number
           && request.resource.data.newStock >= 0
           && request.resource.data.delta == request.resource.data.newStock - request.resource.data.oldStock
-          && request.resource.data.reason in ["OPENING_STOCK","SALE","MANUAL_ADJUSTMENT","BILL_EDIT","BILL_DELETE"]
+          && request.resource.data.reason in ["OPENING_STOCK","SALE","MANUAL_ADJUSTMENT","BILL_EDIT","BILL_DELETE_RETURN"]
           && request.resource.data.createdAt is timestamp
           && request.resource.data.createdBy == request.auth.uid
           && (request.resource.data.createdAt == request.time || request.resource.data.get("restoredAt", null) == request.time));

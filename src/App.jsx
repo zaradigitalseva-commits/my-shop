@@ -67,7 +67,7 @@ function shareSite(){
   if(!user||!shop||shop.status!=="APPROVED"){setError("बैकअप केवल LIVE दुकान के मालिक डाउनलोड कर सकते हैं।");return;}
   setBusy(true);setError("");setNotice("");
   try{
-   const names=["bills","products","stockMovements","expenses","customers","counters","referrals"];
+   const names=["bills","products","stockMovements","expenses","customers","counters","referrals","membershipPayments"];
    const collections={};
    for(const name of names){
     const snap=await getDocs(collection(db,"shops",user.uid,name));
@@ -81,6 +81,39 @@ function shareSite(){
    document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
    setNotice("बैकअप डाउनलोड हो गया। इस फाइल को सुरक्षित जगह पर रखें।");
   }catch(e){setError("बैकअप पूरा नहीं हुआ: "+e.message);}
+  finally{setBusy(false);}
+ }
+ function restoreDateValues(value){
+  if(Array.isArray(value))return value.map(restoreDateValues);
+  if(value&&typeof value==="object"){const out={};for(const [key,item] of Object.entries(value))out[key]=restoreDateValues(item);return out;}
+  if(typeof value==="string"&&/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}/.test(value)){const d=new Date(value);if(!Number.isNaN(d.getTime()))return d;}
+  return value;
+ }
+ async function restoreBackup(){
+  if(!user||!shop||shop.status!=="APPROVED"){setError("Restore केवल LIVE दुकान का मालिक कर सकता है।");return;}
+  if(!restoreFile){setError("पहले MY SHOP की Backup JSON फाइल चुनें।");return;}
+  if(restoreFile.size>20*1024*1024){setError("Backup फाइल 20 MB से बड़ी है।");return;}
+  if(!window.confirm("Backup का डेटा आपकी दुकान के मौजूदा रिकॉर्ड में Merge होगा। समान ID वाले रिकॉर्ड अपडेट होंगे; बाकी रिकॉर्ड सुरक्षित रहेंगे। यह कार्रवाई शुरू करें?"))return;
+  setBusy(true);setError("");setNotice("");
+  try{
+   const backup=JSON.parse(await restoreFile.text());
+   if(backup?.format!=="MY_SHOP_BACKUP"||![1,2].includes(Number(backup.version))||backup?.shop?.id!==user.uid||!backup.collections||typeof backup.collections!=="object")throw new Error("यह MY SHOP की सही Backup फाइल नहीं है या यह दूसरी दुकान की है।");
+   const allowed=["bills","products","stockMovements","expenses","customers","counters","referrals"];
+   let batch=writeBatch(db),writes=0,total=0;
+   for(const name of allowed){
+    const docs=backup.collections[name];if(docs===undefined)continue;
+    if(!Array.isArray(docs))throw new Error(name+" का Backup डेटा सही नहीं है।");
+    for(const item of docs){
+     if(!item||typeof item.id!=="string"||!item.id||item.id.includes("/"))throw new Error(name+" में एक रिकॉर्ड ID सही नहीं है।");
+     const data={...item};delete data.id;
+     const ref=doc(db,"shops",user.uid,name,item.id);
+     batch.set(ref,restoreDateValues(data),{merge:true});writes++;total++;
+     if(writes>=400){await batch.commit();batch=writeBatch(db);writes=0;}
+    }
+   }
+   if(writes)await batch.commit();
+   setRestoreFile(null);setNotice(total+" रिकॉर्ड सुरक्षित तरीके से Restore/Merge हुए। पुराने रिकॉर्ड हटाए नहीं गए। Membership Payment Ledger को Admin-only सुरक्षा के कारण Restore में नहीं बदला गया।");
+  }catch(err){setError("Backup Restore पूरा नहीं हुआ: "+(err.message||"फाइल जाँचें"));}
   finally{setBusy(false);}
  }
  async function saveProfile(e){e.preventDefault();if(!user||!shop)return;const data={shopName:profileForm.shopName.trim(),ownerName:profileForm.ownerName.trim(),mobile:profileForm.mobile.trim(),whatsapp:profileForm.whatsapp.trim(),shopType:profileForm.shopType,address:profileForm.address.trim(),city:profileForm.city.trim(),state:profileForm.state.trim()};if(!data.shopName||!data.ownerName||!normalizePhone(data.mobile)){setError("दुकान, मालिक और सही 10 अंकों का भारतीय मोबाइल नंबर भरें।");return;}setBusy(true);setError("");try{await updateDoc(doc(db,"shops",user.uid),{...data,profileUpdatedAt:serverTimestamp()});setNotice("दुकान की प्रोफाइल सेव हो गई।");}catch(e){setError("प्रोफाइल सेव नहीं हुई: "+e.message);}finally{setBusy(false);}}

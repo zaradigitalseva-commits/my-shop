@@ -101,6 +101,12 @@ function shareSite(){
    const backup=JSON.parse(await restoreFile.text());
    if(backup?.format!=="MY_SHOP_BACKUP"||![1,2].includes(Number(backup.version))||backup?.shop?.id!==user.uid||!backup.collections||typeof backup.collections!=="object")throw new Error("यह MY SHOP की सही Backup फाइल नहीं है या यह दूसरी दुकान की है।");
    const allowed=["bills","products","stockMovements","expenses","customers","counters"];
+   const [currentProducts,currentMovements]=await Promise.all([
+    getDocs(collection(db,"shops",user.uid,"products")),
+    getDocs(collection(db,"shops",user.uid,"stockMovements"))
+   ]);
+   const productById=new Map(currentProducts.docs.map(d=>[d.id,d.data()]));
+   const existingMovementIds=new Set(currentMovements.docs.map(d=>d.id));
    const pending=[];
    for(const name of allowed){
     const docs=backup.collections[name];if(docs===undefined)continue;
@@ -108,6 +114,8 @@ function shareSite(){
     for(const item of docs){
      if(!item||typeof item!=="object"||Array.isArray(item)||typeof item.id!=="string"||!item.id||item.id.includes("/")||item.id==="."||item.id==="..")throw new Error(name+" में एक रिकॉर्ड ID सही नहीं है।");
      const data={...item};delete data.id;
+     if(name==="stockMovements"&&existingMovementIds.has(item.id))continue;
+     if(name==="products"&&productById.has(item.id)){const current=productById.get(item.id);data.stock=current.stock;data.unit=current.unit;}
      if(name==="bills"){data.customerMobile=indianMobileDigits(data.customerMobile);if(!data.customerMobile)throw new Error("बिल "+item.id+" में ग्राहक मोबाइल सही नहीं है।");if(!Array.isArray(data.paymentHistory))data.paymentHistory=[];if(data.due===undefined)data.due=Math.max(0,Number(data.total||0)-Number(data.paid||0));}
      if(name==="customers"){data.mobile=indianMobileDigits(data.mobile);if(!data.mobile)throw new Error("ग्राहक "+item.id+" का मोबाइल सही नहीं है।");}
      const restoredData=restoreDateValues(data);restoredData.restoredAt=serverTimestamp();

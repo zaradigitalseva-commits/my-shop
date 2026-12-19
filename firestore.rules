@@ -248,7 +248,7 @@ service cloud.firestore {
       match /products/{productId} {
         allow read: if isAdmin() || shopIsApproved(shopId);
         allow create: if isAdmin() || (shopIsApproved(shopId)
-          && request.resource.data.keys().hasOnly(["name","unit","purchasePrice","salePrice","stock","createdAt","updatedAt"])
+          && request.resource.data.keys().hasOnly(["name","unit","purchasePrice","salePrice","stock","createdAt","updatedAt","restoredAt"])
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
           && request.resource.data.unit in ["piece","kg","liter","meter","feet","inch","dozen","packet","box"]
@@ -258,10 +258,11 @@ service cloud.firestore {
           && request.resource.data.salePrice >= 0
           && request.resource.data.stock is number
           && request.resource.data.stock >= 0
-          && request.resource.data.createdAt == request.time
-          && request.resource.data.updatedAt == request.time);
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.updatedAt is timestamp
+          && (request.resource.data.createdAt == request.time || request.resource.data.get("restoredAt", null) == request.time));
         allow update: if isAdmin() || (shopIsApproved(shopId)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["name","purchasePrice","salePrice","stock","updatedAt"])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["name","purchasePrice","salePrice","stock","updatedAt","restoredAt"])
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
           && request.resource.data.purchasePrice is number
@@ -270,7 +271,7 @@ service cloud.firestore {
           && request.resource.data.salePrice >= 0
           && request.resource.data.stock is number
           && request.resource.data.stock >= 0
-          && request.resource.data.updatedAt == request.time
+          && (request.resource.data.updatedAt == request.time || request.resource.data.get("restoredAt", null) == request.time)
           && request.resource.data.unit == resource.data.unit);
         allow delete: if isAdmin();
       }
@@ -281,7 +282,7 @@ service cloud.firestore {
         allow create: if isAdmin() || (shopIsApproved(shopId)
           && request.resource.data.keys().hasOnly([
             "productId","productName","unit","oldStock","newStock","delta","reason",
-            "billId","billNo","createdAt","createdBy"
+            "billId","billNo","createdAt","createdBy","restoredAt"
           ])
           && request.resource.data.productId is string
           && request.resource.data.productName is string
@@ -292,8 +293,9 @@ service cloud.firestore {
           && request.resource.data.newStock >= 0
           && request.resource.data.delta == request.resource.data.newStock - request.resource.data.oldStock
           && request.resource.data.reason in ["OPENING_STOCK","SALE","MANUAL_ADJUSTMENT","BILL_EDIT","BILL_DELETE"]
-          && request.resource.data.createdAt == request.time
-          && request.resource.data.createdBy == request.auth.uid);
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.createdBy == request.auth.uid
+          && (request.resource.data.createdAt == request.time || request.resource.data.get("restoredAt", null) == request.time));
         allow update, delete: if isAdmin();
       }
 

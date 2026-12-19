@@ -35,26 +35,24 @@ export default function App(){
  const [installPrompt,setInstallPrompt]=useState(null),[appInstalled,setAppInstalled]=useState(()=>window.matchMedia?.("(display-mode: standalone)").matches||window.navigator.standalone===true);
  const isAdmin=user?.email===ADMIN;
  useEffect(()=>{let active=true;const checkInstalled=async()=>{const standalone=window.matchMedia?.("(display-mode: standalone)").matches||window.navigator.standalone===true;if(standalone){if(active)setAppInstalled(true);return;}try{const related=await navigator.getInstalledRelatedApps?.();if(active&&Array.isArray(related)&&related.some(app=>app.platform==="webapp"))setAppInstalled(true);}catch(e){console.warn("PWA install status check unavailable",e);}};const onPrompt=e=>{e.preventDefault();setInstallPrompt(e);};const onInstalled=()=>{setAppInstalled(true);setInstallPrompt(null);};const onVisible=()=>{if(document.visibilityState==="visible")checkInstalled();};window.addEventListener("beforeinstallprompt",onPrompt);window.addEventListener("appinstalled",onInstalled);document.addEventListener("visibilitychange",onVisible);checkInstalled();return()=>{active=false;window.removeEventListener("beforeinstallprompt",onPrompt);window.removeEventListener("appinstalled",onInstalled);document.removeEventListener("visibilitychange",onVisible);};},[]);
- function openWhatsAppApp(phone,message,targetWindow=null){const validPhone=normalizePhone(phone);if(!validPhone){if(targetWindow&&!targetWindow.closed)targetWindow.close();setError("कृपया सही WhatsApp मोबाइल नंबर डालें।");return;}const url="https://api.whatsapp.com/send?phone="+validPhone+"&text="+encodeURIComponent(message);if(targetWindow&&!targetWindow.closed){targetWindow.location.href=url;return;}const opened=window.open(url,"_blank");if(!opened)window.location.assign(url);}
+ function openWhatsAppApp(phone,message){const validPhone=normalizePhone(phone);if(!validPhone){setError("कृपया सही WhatsApp मोबाइल नंबर डालें।");return;}const url="https://api.whatsapp.com/send?phone="+validPhone+"&text="+encodeURIComponent(message);const link=document.createElement("a");link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.style.display="none";document.body.appendChild(link);link.click();link.remove();}
 function shareSite(){
-  const waWindow=window.open("about:blank","_blank");
   const entered=window.prompt("जिस WhatsApp नंबर पर MY SHOP भेजना है, वह मोबाइल नंबर डालें:");
-  if(entered===null){if(waWindow&&!waWindow.closed)waWindow.close();return;}
+  if(entered===null)return;
   const phone=normalizePhone(entered);
-  if(!phone){if(waWindow&&!waWindow.closed)waWindow.close();setError("कृपया सही WhatsApp मोबाइल नंबर डालें।");return;}
+  if(!phone){setError("कृपया सही WhatsApp मोबाइल नंबर डालें।");return;}
   const message=`नमस्ते! 👋\n\nयह है MY SHOP — दुकानदारों के लिए आसान ऐप। 🛍️\n\nइस ऐप से आप ग्राहक का बिल बना सकते हैं, स्टॉक और बिक्री का हिसाब रख सकते हैं तथा बकाया देख सकते हैं।\n\n📲 MY SHOP खोलें और INSTALL करें:\n${APP_URL}/\n\nधन्यवाद! 🙏`;
   openWhatsAppApp(phone,message,waWindow);
  }
  function shareReferral(){
   if(!user||isAdmin||shop?.status!=="APPROVED"||!shop?.referralId){setError("आपकी Referral ID अभी उपलब्ध नहीं है। Admin से संपर्क करें।");return;}
-  const waWindow=window.open("about:blank","_blank");
   const entered=window.prompt("जिस WhatsApp नंबर पर अपनी Referral ID भेजनी है, वह मोबाइल नंबर डालें:");
-  if(entered===null){if(waWindow&&!waWindow.closed)waWindow.close();return;}
+  if(entered===null)return;
   const phone=normalizePhone(entered);
-  if(!phone){if(waWindow&&!waWindow.closed)waWindow.close();setError("कृपया सही WhatsApp मोबाइल नंबर डालें।");return;}
+  if(!phone){setError("कृपया सही WhatsApp मोबाइल नंबर डालें।");return;}
   const link=APP_URL+"/?ref="+encodeURIComponent(shop.referralId);
   const message=`नमस्ते! 🙏\n\nमेरी MY SHOP Referral ID: ${shop.referralId}\n\nइस लिंक से अपनी दुकान रजिस्टर करें:\n${link}\n\nAdmin की मंज़ूरी के बाद मुझे 30 दिन का अतिरिक्त लाभ मिलेगा।`;
-  openWhatsAppApp(phone,message,waWindow);
+  openWhatsAppApp(phone,message);
  }
  async function installApp(){if(!installPrompt){setNotice("Install विकल्प अभी उपलब्ध नहीं है। Chrome में इस साइट को खोलकर कुछ देर बाद फिर कोशिश करें।");return;}installPrompt.prompt();const choice=await installPrompt.userChoice;if(choice?.outcome==="accepted")setAppInstalled(true);setInstallPrompt(null);}
 

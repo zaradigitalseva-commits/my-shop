@@ -352,10 +352,43 @@ async function createBill(e){e.preventDefault();setBusy(true);setError("");try{
  }catch(e){setError(e.message);}finally{setBusy(false);}}
 function startEditBill(b){
   const source=Array.isArray(b.items)&&b.items.length?b.items:(b.productId?[{productId:b.productId,itemName:b.itemName||"सामान",qty:Number(b.qty||1),unit:b.unit||"piece",qtyUnit:b.qtyUnit||"",billUnit:b.billUnit||"",baseQty:Number(b.baseQty),price:Number(b.price||0),amount:Number(b.total||0)}]:[]);
+  const isServiceOnly=source.length>0&&source.every(x=>x.unit==="service"||x.productId===null);
+  if(isServiceOnly){
+   const rows=source.map(x=>({serviceIndex:String(x.serviceIndex??Math.max(0,(shop?.serviceItems||[]).findIndex(s=>s.name===x.itemName))),qty:String(x.qty??1),price:String(x.price??0)}));
+   if(rows.some(x=>!Number.isFinite(Number(x.qty))||Number(x.qty)<=0||!Number.isFinite(Number(x.price))||Number(x.price)<0)){setError("इस सर्विस बिल का रिकॉर्ड सही नहीं है; Edit नहीं किया जा सकता।");return;}
+   setEditingServiceBill(b);setServiceEditDraft({customerName:b.customerName||"",customerMobile:b.customerMobile||"",discount:String(b.discount||0),items:rows});setError("");setNotice("");return;
+  }
   if(!source.length||source.some(x=>!x.productId||!Number.isFinite(Number(x.baseQty))||Number(x.baseQty)<=0)){setError("इस पुराने बिल में सामान का पूरा स्टॉक रिकॉर्ड नहीं है। स्टॉक गलत होने से बचाने के लिए Edit उपलब्ध नहीं है।");return;}
   const rows=source.map(x=>{const p=products.find(y=>y.id===x.productId);const qtyUnit=x.qtyUnit||(p?defaultQtyUnit(p):"");const factor=p?qtyFactor(p,qtyUnit):1;return {productId:x.productId,qty:String(x.qty??(Number(x.baseQty)/factor)),qtyUnit,price:String(x.price??0)};});
   setEditingBill(b);setEditDraft({customerName:b.customerName||"",customerMobile:b.customerMobile||"",discount:String(b.discount||0),items:rows});
   setError("");setNotice("");
+ }
+ function closeServiceBillEdit(){if(!busy){setEditingServiceBill(null);setServiceEditDraft(null);}}
+ async function saveEditedServiceBill(e){
+  e.preventDefault();if(!editingServiceBill||!serviceEditDraft)return;
+  setBusy(true);setError("");
+  try{
+   const edited=serviceEditDraft.items.map(row=>{
+    const index=Number(row.serviceIndex),service=shop?.serviceItems?.[index],qty=Number(row.qty),price=Number(row.price);
+    if(!service||!String(service.name||"").trim())throw new Error("हर पंक्ति में सही सर्विस चुनें।");
+    if(!Number.isFinite(qty)||qty<=0||!Number.isFinite(price)||price<0)throw new Error("मात्रा शून्य से अधिक और दर शून्य या उससे अधिक होनी चाहिए।");
+    return {productId:null,serviceIndex:index,itemName:service.name,qty,unit:"service",qtyUnit:"service",billUnit:"बार",baseQty:qty,price,costPrice:null,amount:qty*price};
+   });
+   if(!serviceEditDraft.customerName.trim()||!normalizePhone(serviceEditDraft.customerMobile)||!edited.length)throw new Error("ग्राहक का नाम, सही 10 अंकों का मोबाइल और कम से कम एक सर्विस जरूरी है।");
+   const gross=edited.reduce((sum,x)=>sum+x.amount,0),discount=Number(serviceEditDraft.discount||0),total=Math.max(0,gross-discount),paid=Number(editingServiceBill.paid||0);
+   if(!Number.isFinite(discount)||discount<0||discount>gross||total<paid)throw new Error("छूट सही रखें और नया बिल कुल जमा भुगतान से कम न हो।");
+   await runTransaction(db,async tx=>{
+    const billRef=doc(db,"shops",user.uid,"bills",editingServiceBill.id),snap=await tx.get(billRef);
+    if(!snap.exists())throw new Error("बिल नहीं मिला।");
+    const current=snap.data(),old=Array.isArray(current.items)?current.items:[];
+    if(!old.length||old.some(x=>x.unit!=="service"&&x.productId!==null))throw new Error("यह सर्विस-only बिल नहीं है।");
+    const paidNow=Number(current.paid||0);
+    tx.update(billRef,{customerName:serviceEditDraft.customerName.trim(),customerMobile:serviceEditDraft.customerMobile.trim(),items:edited,itemName:edited.map(x=>x.itemName).join(", "),qty:edited.reduce((sum,x)=>sum+x.qty,0),price:edited[0]?.price||0,discount,total,paid:paidNow,due:Math.max(0,total-paidNow),updatedAt:serverTimestamp()});
+    const key=normalizePhone(serviceEditDraft.customerMobile);if(key)tx.set(doc(db,"shops",user.uid,"customers",key),{name:serviceEditDraft.customerName.trim(),mobile:serviceEditDraft.customerMobile.trim(),lastBillAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
+   });
+   setEditingServiceBill(null);setServiceEditDraft(null);setNotice("सर्विस बिल अपडेट हो गया। भुगतान हिस्ट्री सुरक्षित रही और स्टॉक में कोई बदलाव नहीं हुआ।");
+  }catch(err){setError(err.message||"सर्विस बिल अपडेट नहीं हो पाया।");}
+  finally{setBusy(false);}
  }
  function closeEditBill(){if(!busy){setEditingBill(null);setEditDraft(null);}}
  async function saveEditedBill(e){

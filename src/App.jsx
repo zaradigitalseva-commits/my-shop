@@ -101,18 +101,18 @@ function shareSite(){
    const backup=JSON.parse(await restoreFile.text());
    if(backup?.format!=="MY_SHOP_BACKUP"||![1,2].includes(Number(backup.version))||backup?.shop?.id!==user.uid||!backup.collections||typeof backup.collections!=="object")throw new Error("यह MY SHOP की सही Backup फाइल नहीं है या यह दूसरी दुकान की है।");
    const allowed=["bills","products","stockMovements","expenses","customers","counters"];
-   let batch=writeBatch(db),writes=0,total=0;
+   const pending=[];
    for(const name of allowed){
     const docs=backup.collections[name];if(docs===undefined)continue;
     if(!Array.isArray(docs))throw new Error(name+" का Backup डेटा सही नहीं है।");
     for(const item of docs){
-     if(!item||typeof item.id!=="string"||!item.id||item.id.includes("/"))throw new Error(name+" में एक रिकॉर्ड ID सही नहीं है।");
+     if(!item||typeof item!=="object"||Array.isArray(item)||typeof item.id!=="string"||!item.id||item.id.includes("/")||item.id==="."||item.id==="..")throw new Error(name+" में एक रिकॉर्ड ID सही नहीं है।");
      const data={...item};delete data.id;data.restoredAt=new Date();
-     const ref=doc(db,"shops",user.uid,name,item.id);
-     batch.set(ref,restoreDateValues(data),{merge:true});writes++;total++;
-     if(writes>=400){await batch.commit();batch=writeBatch(db);writes=0;}
+     pending.push({ref:doc(db,"shops",user.uid,name,item.id),data:restoreDateValues(data)});
     }
    }
+   let batch=writeBatch(db),writes=0,total=pending.length;
+   for(const item of pending){batch.set(item.ref,item.data,{merge:true});writes++;if(writes>=400){await batch.commit();batch=writeBatch(db);writes=0;}}
    if(writes)await batch.commit();
    setRestoreFile(null);setNotice(total+" रिकॉर्ड सुरक्षित तरीके से Restore/Merge हुए। पुराने रिकॉर्ड हटाए नहीं गए। Referral और Membership Payment Ledger के सुरक्षित हिसाब को Restore से नहीं बदला गया।");
   }catch(err){setError("Backup Restore पूरा नहीं हुआ: "+(err.message||"फाइल जाँचें"));}

@@ -48,6 +48,7 @@ service cloud.firestore {
         && request.resource.data.ownerName is string
         && request.resource.data.ownerName.size() > 0
         && request.resource.data.mobile is string
+        && request.resource.data.mobile.matches("[0-9]{10}")
         && request.resource.data.whatsapp is string
         && request.resource.data.shopType is string
         && (
@@ -120,6 +121,8 @@ service cloud.firestore {
         && request.resource.data.shopName.size() > 0
         && request.resource.data.ownerName is string
         && request.resource.data.mobile is string
+        && request.resource.data.mobile.matches("[0-9]{10}")
+        && request.resource.data.profileUpdatedAt == request.time
       ) || (
         isShopOwner(shopId)
         && resource.data.status == "APPROVED"
@@ -133,6 +136,11 @@ service cloud.firestore {
         && request.resource.data.referralDaysHistory.size() == resource.data.get("referralDaysHistory", []).size() + 1
         && request.resource.data.referralDaysHistory.toSet().hasAll(resource.data.get("referralDaysHistory", []).toSet())
         && request.resource.data.referralDaysHistory[resource.data.get("referralDaysHistory", []).size()].days == resource.data.referralDaysAvailable
+        && request.resource.data.referralDaysHistory[resource.data.get("referralDaysHistory", []).size()].keys().hasOnly(["days","addedAt","expiresAtBefore","expiresAtAfter"])
+        && request.resource.data.referralDaysHistory[resource.data.get("referralDaysHistory", []).size()].addedAt == request.time
+        && request.resource.data.referralDaysHistory[resource.data.get("referralDaysHistory", []).size()].expiresAtBefore == resource.data.expiresAt
+        && request.resource.data.referralDaysHistory[resource.data.get("referralDaysHistory", []).size()].expiresAtAfter == request.resource.data.expiresAt
+        && request.resource.data.updatedAt == request.time
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           "expiresAt", "referralDaysAvailable", "referralDaysUsed", "referralDaysHistory", "updatedAt"
         ])
@@ -172,6 +180,19 @@ service cloud.firestore {
         && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].amount
           == ((resource.data.get("referralDaysAvailable", 0) - request.resource.data.referralDaysAvailable) / 30) * 300
         && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].status == "PENDING"
+        && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].keys().hasOnly(["requestId","shopId","ownerUid","ownerEmail","ownerName","shopName","mobile","whatsapp","referralId","days","amount","status","requestedAt"])
+        && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].requestId is string
+        && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].requestId.matches("RDM-[0-9]+-[A-Z0-9]+")
+        && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].shopId == shopId
+        && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].ownerUid == request.auth.uid
+        && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].ownerEmail == request.auth.token.email
+        && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].ownerName == resource.data.ownerName
+        && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].shopName == resource.data.shopName
+        && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].mobile == resource.data.mobile
+        && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].whatsapp == resource.data.whatsapp
+        && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].referralId == resource.data.referralId
+        && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].requestedAt == request.time
+        && request.resource.data.updatedAt == request.time
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           "referralDaysAvailable", "referralDaysRedeemed", "referralRedemptionHistory", "updatedAt"
         ]);

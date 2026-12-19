@@ -177,8 +177,18 @@ service cloud.firestore {
         ]);
       allow delete: if isAdmin();
 
-      // Private data belonging to this shop: bills, customers, products, etc.
-      match /{document=**} {
+      // Shop-owned data collections. Keep this allowlist explicit:
+      // a recursive wildcard here would also override the stricter referrals rules.
+      match /bills/{documentId} {
+        allow read, write: if isAdmin() || shopIsApproved(shopId);
+      }
+      match /products/{documentId} {
+        allow read, write: if isAdmin() || shopIsApproved(shopId);
+      }
+      match /stockMovements/{documentId} {
+        allow read, write: if isAdmin() || shopIsApproved(shopId);
+      }
+      match /expenses/{documentId} {
         allow read, write: if isAdmin() || shopIsApproved(shopId);
       }
     }

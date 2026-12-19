@@ -24,7 +24,7 @@ const makeReferralId=()=>"MSHOP-"+Array.from({length:8},()=>"ABCDEFGHJKLMNPQRSTU
 function PaymentHistory({bill}){const entries=Array.isArray(bill.paymentHistory)?bill.paymentHistory:[];if(!entries.length)return null;return <div className="payment-history"><small><b>भुगतान की तारीख और हिसाब</b></small>{entries.map((p,i)=><small key={i}>₹{money(p.amount)} जमा · {dateTimeText(p.paidAt)}</small>)}</div>; }
 const billDue=b=>Math.max(0,Number(b?.total||0)-Number(b?.paid||0));
 const expiryDate=s=>s?.expiresAt?.toDate?s.expiresAt.toDate():s?.expiresAt instanceof Date?s.expiresAt:null;
-const shopStatus=s=>s.status==="APPROVED"&&(!expiryDate(s)||expiryDate(s).getTime()<=Date.now())?"EXPIRED":s.status;
+const shopStatus=s=>!s?"":s.status==="APPROVED"&&(!expiryDate(s)||expiryDate(s).getTime()<=Date.now())?"EXPIRED":s.status;
 export default function App(){
  const [user,setUser]=useState(null),[shop,setShop]=useState(null),[shops,setShops]=useState([]),[bills,setBills]=useState([]),[products,setProducts]=useState([]),[stockMovements,setStockMovements]=useState([]),[expenses,setExpenses]=useState([]),[tab,setTab]=useState("home"),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[shopLoadFailed,setShopLoadFailed]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[whatsAppDraft,setWhatsAppDraft]=useState(null),[whatsAppPhone,setWhatsAppPhone]=useState("");
  const [form,setForm]=useState({shopName:"",ownerName:"",mobile:"",whatsapp:"",shopType:"किराना",address:"",city:"",state:""});

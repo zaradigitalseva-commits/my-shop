@@ -107,8 +107,11 @@ function shareSite(){
     if(!Array.isArray(docs))throw new Error(name+" का Backup डेटा सही नहीं है।");
     for(const item of docs){
      if(!item||typeof item!=="object"||Array.isArray(item)||typeof item.id!=="string"||!item.id||item.id.includes("/")||item.id==="."||item.id==="..")throw new Error(name+" में एक रिकॉर्ड ID सही नहीं है।");
-     const data={...item};delete data.id;data.restoredAt=new Date();
-     pending.push({ref:doc(db,"shops",user.uid,name,item.id),data:restoreDateValues(data)});
+     const data={...item};delete data.id;
+     if(name==="bills"){data.customerMobile=indianMobileDigits(data.customerMobile);if(!data.customerMobile)throw new Error("बिल "+item.id+" में ग्राहक मोबाइल सही नहीं है।");if(!Array.isArray(data.paymentHistory))data.paymentHistory=[];if(data.due===undefined)data.due=Math.max(0,Number(data.total||0)-Number(data.paid||0));}
+     if(name==="customers"){data.mobile=indianMobileDigits(data.mobile);if(!data.mobile)throw new Error("ग्राहक "+item.id+" का मोबाइल सही नहीं है।");}
+     const restoredData=restoreDateValues(data);restoredData.restoredAt=serverTimestamp();
+     pending.push({ref:doc(db,"shops",user.uid,name,item.id),data:restoredData});
     }
    }
    let batch=writeBatch(db),writes=0,total=pending.length;

@@ -290,7 +290,7 @@ async function adjustShopMonths(id,months){
  const next=new Date(old),day=next.getDate();next.setDate(1);next.setMonth(next.getMonth()-count);next.setDate(Math.min(day,new Date(next.getFullYear(),next.getMonth()+1,0).getDate()));
  if(!window.confirm(s.shopName+" की सदस्यता "+count+" महीने घटाकर नई समाप्ति तारीख "+dateText(next)+" करनी है?"))return;
  setBusy(true);setError("");
- try{await updateDoc(doc(db,"shops",id),{status:"APPROVED",expiresAt:next,updatedAt:serverTimestamp()});await syncPublicReferralCode(s,next,"APPROVED");setNotice(s.shopName+" की सदस्यता "+count+" महीने घटा दी गई। नई समाप्ति तारीख: "+dateText(next));
+ try{await updateDoc(doc(db,"shops",id),{status:"APPROVED",expiresAt:next,updatedAt:serverTimestamp()});await syncPublicReferralCode(s,next,"APPROVED");setNotice(s.shopName+" की सदस्यता "+count+" महीने घटा दी गई। नई समाप्ति तारीख: "+dateText(next));}
  catch(e){setError("सदस्यता अवधि नहीं घटाई जा सकी: "+e.message);}
  finally{setBusy(false);}
 }

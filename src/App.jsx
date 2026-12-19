@@ -254,18 +254,39 @@ function shareSite(){
   if(!expiresAt){await deleteDoc(doc(db,"publicReferralCodes",code));return;}
   await setDoc(doc(db,"publicReferralCodes",code),{referrerUid:s.id,referralCode:code,status,expiresAt,updatedAt:serverTimestamp()});
  }
- async function extendShop(id,months){
-  const count=Math.max(1,Math.min(12,Number(months)||0));
-  if(!count){setError("Renewal के लिए 1 से 12 महीने चुनें।");return;}
-  const s=shops.find(x=>x.id===id);
-  const old=s?.expiresAt?.toDate?s.expiresAt.toDate():s?.expiresAt instanceof Date?s.expiresAt:null;
-  const now=new Date(),base=old&&old>now?old:now,next=new Date(base);
-  const day=next.getDate();next.setDate(1);next.setMonth(next.getMonth()+count);
-  next.setDate(Math.min(day,new Date(next.getFullYear(),next.getMonth()+1,0).getDate()));
+ function extendShop(id,months){
+  const count=Math.max(1,Math.min(12,Number(months)||0)),s=shops.find(x=>x.id===id);
+  if(!s||!count){setError("दुकान या Renewal अवधि सही नहीं है।");return;}
+  setMembershipPaymentEdit({id,shopName:s.shopName||"दुकान",months:count,amount:"",utr:"",method:"UPI",note:""});
+ }
+ async function recordMembershipPayment(e){
+  e.preventDefault();if(!isAdmin||!membershipPaymentEdit)return;
+  const {id,months,amount,utr,method,note}=membershipPaymentEdit,s=shops.find(x=>x.id===id),value=Number(amount),reference=String(utr||"").trim();
+  if(!s||!Number.isInteger(months)||months<1||months>12||!Number.isFinite(value)||value<=0){setError("रकम और सदस्यता अवधि सही भरें।");return;}
+  if(method!=="CASH"&&!reference){setError("UPI / बैंक भुगतान के लिए UTR या Transaction ID जरूरी है।");return;}
+  setBusy(true);setError("");setNotice("");
   try{
-   await updateDoc(doc(db,"shops",id),{status:"APPROVED",expiresAt:next,updatedAt:serverTimestamp()});await syncPublicReferralCode(s,next,"APPROVED");
-   setNotice(s?.shopName+" की सदस्यता "+count+" महीने बढ़ाकर "+dateText(next)+" तक कर दी गई।");
-  }catch(e){setError(e.message);}
+   const shopRef=doc(db,"shops",id),paymentRef=doc(collection(db,"shops",id,"membershipPayments"));
+   let nextExpiry=null,previousExpiry=null;
+   await runTransaction(db,async tx=>{
+    const snap=await tx.get(shopRef);if(!snap.exists())throw new Error("दुकान का रिकॉर्ड नहीं मिला।");
+    const data=snap.data(),old=data.expiresAt?.toDate?data.expiresAt.toDate():data.expiresAt instanceof Date?data.expiresAt:null;
+    const now=new Date(),base=old&&old>now?old:now,next=new Date(base),day=next.getDate();
+    next.setDate(1);next.setMonth(next.getMonth()+months);next.setDate(Math.min(day,new Date(next.getFullYear(),next.getMonth()+1,0).getDate()));next.setHours(23,59,59,999);
+    previousExpiry=old;nextExpiry=next;
+    tx.update(shopRef,{status:"APPROVED",expiresAt:next,updatedAt:serverTimestamp()});
+    tx.set(paymentRef,{shopId:id,shopName:data.shopName||s.shopName||"",ownerName:data.ownerName||s.ownerName||"",amount:value,currency:"INR",months,utr:reference,method,note:String(note||"").trim(),status:"RECORDED",previousExpiry:old||null,newExpiry:next,recordedAt:serverTimestamp(),recordedByUid:user.uid,recordedByEmail:user.email||""});
+   });
+   await syncPublicReferralCode(s,nextExpiry,"APPROVED");
+   setMembershipPaymentEdit(null);setNotice("भुगतान "+money(value)+" दर्ज हुआ। "+months+" महीने की सदस्यता "+dateText(nextExpiry)+" तक बढ़ाई गई।");
+  }catch(err){setError("भुगतान दर्ज नहीं हुआ: "+(err.message||"त्रुटि"));}
+  finally{setBusy(false);}
+ }
+ async function openMembershipLedger(s){
+  if(!isAdmin)return;setBusy(true);setError("");
+  try{const snap=await getDocs(query(collection(db,"shops",s.id,"membershipPayments"),orderBy("recordedAt","desc")));setMembershipLedger({shop:s,items:snap.docs.map(d=>({id:d.id,...d.data()}))});}
+  catch(e){setError("Membership Payment Ledger नहीं खुला: "+e.message);}
+  finally{setBusy(false);}
  }
  function openExpiryEditor(s){
  const d=expiryDate(s);

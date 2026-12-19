@@ -220,6 +220,7 @@ service cloud.firestore {
           && request.resource.data.items is list
           && request.resource.data.items.size() > 0
           && request.resource.data.items.size() <= 100
+          && request.resource.data.updatedAt == request.time
           && request.resource.data.discount is number
           && request.resource.data.discount >= 0
           && request.resource.data.total is number
@@ -230,13 +231,13 @@ service cloud.firestore {
           && request.resource.data.due == request.resource.data.total - request.resource.data.paid
           && request.resource.data.paymentHistory is list
           && request.resource.data.paymentHistory.size() <= 100
-          && request.resource.data.paymentHistory.toSet().hasAll(resource.data.paymentHistory.toSet())
+          && request.resource.data.get("paymentHistory", []).toSet().hasAll(resource.data.get("paymentHistory", []).toSet())
           && (
             request.resource.data.paid == resource.data.paid
             || (
-              request.resource.data.paymentHistory.size() == resource.data.paymentHistory.size() + 1
-              && request.resource.data.paymentHistory[resource.data.paymentHistory.size()].amount == request.resource.data.paid - resource.data.paid
-              && request.resource.data.paymentHistory[resource.data.paymentHistory.size()].recordedBy == request.auth.uid
+              request.resource.data.get("paymentHistory", []).size() == resource.data.get("paymentHistory", []).size() + 1
+              && request.resource.data.get("paymentHistory", [])[resource.data.get("paymentHistory", []).size()].amount == request.resource.data.paid - resource.data.paid
+              && request.resource.data.get("paymentHistory", [])[resource.data.get("paymentHistory", []).size()].recordedBy == request.auth.uid
             )
           ));
         allow delete: if isAdmin();
@@ -268,6 +269,7 @@ service cloud.firestore {
           && request.resource.data.salePrice >= 0
           && request.resource.data.stock is number
           && request.resource.data.stock >= 0
+          && request.resource.data.updatedAt == request.time
           && request.resource.data.unit == resource.data.unit);
         allow delete: if isAdmin();
       }
@@ -325,7 +327,7 @@ service cloud.firestore {
           && request.resource.data.name.size() > 0
           && request.resource.data.mobile is string
           && request.resource.data.mobile.matches("[0-9]{10}")
-          && customerId == request.resource.data.mobile.replace("+91","")
+          && customerId.matches("[0-9]{10,12}")
           && request.resource.data.lastBillAt == request.time
           && request.resource.data.updatedAt == request.time);
         allow delete: if isAdmin();

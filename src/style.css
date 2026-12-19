@@ -408,3 +408,25 @@ footer{background:linear-gradient(90deg,#eef2ffb0,#fdf2f8b0);border-top:1px soli
 @media(min-width:761px){.pwa-install-float{bottom:24px}}
 
 .header-actions{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+
+
+/* Compact button sizing across MY SHOP */
+button{font-size:13px}
+.btn{min-height:34px;padding:8px 12px;border-radius:10px;font-size:12px;line-height:1.25}
+.btn.large{padding:10px 17px;margin:10px 0;min-height:36px}
+.tiny{font-size:10px;padding:6px 8px;min-height:28px;border-radius:8px}
+.tabs{gap:6px;padding:6px}
+.tabs button{padding:8px 11px;font-size:12px;min-height:32px;border-radius:9px}
+.link-btn{padding:7px 9px;font-size:11px;min-height:30px;border-radius:8px}
+.customer-select{padding:10px 12px;font-size:12px;border-radius:10px}
+.pwa-install-float{min-width:190px;padding:8px 12px;gap:9px;border-radius:14px}
+.pwa-install-icon{width:32px;height:32px;border-radius:10px;font-size:20px}
+.pwa-install-float b{font-size:12px}
+.pwa-install-float small{font-size:9px}
+@media(max-width:760px){
+ .btn{min-height:32px;padding:7px 10px;font-size:11px}
+ .btn.large{padding:9px 14px;min-height:34px}
+ .tabs button{padding:7px 10px;font-size:11px;min-height:30px}
+ .bill-amount .link-btn{width:auto;min-height:30px;padding:7px 9px}
+ .link-btn{font-size:10px}
+}

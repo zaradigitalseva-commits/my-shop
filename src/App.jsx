@@ -38,7 +38,10 @@ export default function App(){
  useEffect(()=>{let active=true;const checkInstalled=async()=>{const standalone=window.matchMedia?.("(display-mode: standalone)")?.matches||window.navigator.standalone===true;if(standalone){if(active)setAppInstalled(true);return;}try{const related=await navigator.getInstalledRelatedApps?.();if(active&&Array.isArray(related)&&related.some(app=>app.platform==="webapp"))setAppInstalled(true);}catch(e){console.warn("PWA install status check unavailable",e);}};const onPrompt=e=>{e.preventDefault();setInstallPrompt(e);};const onInstalled=()=>{setAppInstalled(true);setInstallPrompt(null);};const onVisible=()=>{if(document.visibilityState==="visible")checkInstalled();};window.addEventListener("beforeinstallprompt",onPrompt);window.addEventListener("appinstalled",onInstalled);document.addEventListener("visibilitychange",onVisible);checkInstalled();return()=>{active=false;window.removeEventListener("beforeinstallprompt",onPrompt);window.removeEventListener("appinstalled",onInstalled);document.removeEventListener("visibilitychange",onVisible);};},[]);
  function openWhatsAppApp(phone,message){setWhatsAppPhone(phone||"");setWhatsAppDraft(message);setError("");}
 function shareSite(){
-  const message=`नमस्ते! 👋\n\nयह है MY SHOP — दुकानदारों के लिए आसान ऐप। 🛍️\n\nइस ऐप से आप ग्राहक का बिल बना सकते हैं, स्टॉक और बिक्री का हिसाब रख सकते हैं तथा बकाया देख सकते हैं।\n\n📲 MY SHOP खोलें और INSTALL करें:\n${APP_URL}/\n\nधन्यवाद! 🙏`;
+  const referralId=String(shop?.referralId||"").trim();
+  const referralLink=referralId?APP_URL+"/?ref="+encodeURIComponent(referralId):APP_URL+"/";
+  const referralLine=referralId?"\\n\\nReferral ID: "+referralId:"";
+  const message=`नमस्ते! 👋\\n\\nयह है MY SHOP — दुकानदारों के लिए आसान ऐप। 🛍️\\n\\nइस ऐप से आप ग्राहक का बिल बना सकते हैं, स्टॉक और बिक्री का हिसाब रख सकते हैं तथा बकाया देख सकते हैं.${referralLine}\\n\\n📲 MY SHOP खोलें और INSTALL करें:\\n${referralLink}\\n\\nधन्यवाद! 🙏`;
   openWhatsAppApp("",message);
  }
  function shareReferral(){

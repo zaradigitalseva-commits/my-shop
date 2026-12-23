@@ -129,7 +129,8 @@ function shareAdminSite(){
     collections[name]=snap.docs.map(d=>({id:d.id,...d.data()}));
    }
    const backup={format:"MY_SHOP_BACKUP",version:1,createdAt:new Date().toISOString(),shop:{id:user.uid,...shop},collections};
-   const json=JSON.stringify(backup,(key,value)=>value&&typeof value==="object"&&typeof value.toDate==="function"?value.toDate().toISOString():value,2);
+   const serialise=value=>{if(value&&typeof value.toDate==="function")return value.toDate().toISOString();if(value instanceof Date)return value.toISOString();if(Array.isArray(value))return value.map(serialise);if(value&&typeof value==="object"){const out={};for(const [key,item] of Object.entries(value))out[key]=serialise(item);return out;}return value;};
+   const json=JSON.stringify(serialise(backup),null,2);
    const blob=new Blob([json],{type:"application/json;charset=utf-8"});
    const url=URL.createObjectURL(blob),a=document.createElement("a");
    a.href=url;a.download="my-shop-backup-"+localDateKey(new Date())+".json";
@@ -161,17 +162,20 @@ function shareAdminSite(){
    const revive=(value,key="")=>{
     if(Array.isArray(value))return value.map(x=>revive(x));
     if(value&&typeof value==="object"){const out={};for(const [k,v] of Object.entries(value))out[k]=revive(v,k);return out;}
-    if(typeof value==="string"&&dateKeys.test(key)&&/^\\d{4}-\\d{2}-\\d{2}T/.test(value)){const d=new Date(value);if(!Number.isNaN(d.getTime()))return d;}
+    if(value&&typeof value==="object"&&value.type==="firestore/timestamp/1.0"&&Number.isFinite(Number(value.seconds)))return new Date(Number(value.seconds)*1000+Number(value.nanoseconds||0)/1000000);
+    if(typeof value==="string"&&dateKeys.test(key)&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}T/.test(value)){const d=new Date(value);if(!Number.isNaN(d.getTime()))return d;}
     return value;
    };
    const prepared=[],existingByName={},names=Object.keys(definitions);
    for(const name of names){const snap=await getDocs(collection(db,"shops",user.uid,name));existingByName[name]=new Set(snap.docs.map(d=>d.id));}
    let skipped=0,restored=0,maxBillNumber=0;
    const backupBills=Array.isArray(backup.collections.bills)?backup.collections.bills:[];
-   for(const item of backupBills){const n=Number(String(item?.billNo||"").replace(/\\D/g,""));if(Number.isInteger(n))maxBillNumber=Math.max(maxBillNumber,n);}
+   for(const item of backupBills){const n=Number(String(item?.billNo||"").replace(/[^0-9]/g,""));if(Number.isInteger(n))maxBillNumber=Math.max(maxBillNumber,n);}
+   const backupCounter=(Array.isArray(backup.collections.counters)?backup.collections.counters:[]).find(x=>x?.id==="bill-number");if(backupCounter)maxBillNumber=Math.max(maxBillNumber,Number(backupCounter.lastNumber||0));
    const currentCounter=await getDoc(doc(db,"shops",user.uid,"counters","bill-number"));
    if(currentCounter.exists())maxBillNumber=Math.max(maxBillNumber,Number(currentCounter.data().lastNumber||0));
    for(const name of names){
+    if(name==="counters")continue;
     const records=backup.collections[name]===undefined?[]:backup.collections[name];
     if(!Array.isArray(records))throw new Error(name+" का Backup डेटा सही सूची में नहीं है।");
     if(records.length>5000)throw new Error(name+" में बहुत अधिक रिकॉर्ड हैं।");

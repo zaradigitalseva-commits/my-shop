@@ -468,6 +468,7 @@ async function createBill(e){e.preventDefault();setBusy(true);setError("");try{
  await runTransaction(db,async tx=>{
    const counterSnap=await tx.get(counterRef);
    const productGroups=rows.filter(row=>row.productId).reduce((all,row)=>{const found=all.find(x=>x.productId===row.productId);if(found)found.baseQty+=row.baseQty;else all.push({productId:row.productId,itemName:row.itemName,unit:row.unit,baseQty:row.baseQty});return all;},[]);
+   if(productGroups.length>7)throw new Error("एक बिल में अधिकतम 7 अलग-अलग सामान रख सकते हैं। Firestore की सुरक्षित सीमा के लिए सामान को दो बिलों में बाँटें।");
    const productSnaps=[];
    for(const group of productGroups){const productRef=doc(db,"shops",user.uid,"products",group.productId);productSnaps.push({row:group,ref:productRef,snap:await tx.get(productRef)});}
    const next=Number(counterSnap.exists()?counterSnap.data().lastNumber||0:0)+1;
@@ -538,6 +539,7 @@ function startEditBill(b){
     const changes=new Map();
     for(const x of oldItems){const a=changes.get(x.productId)||{productId:x.productId,name:x.itemName||"सामान",oldQty:0,newQty:0};a.oldQty+=Number(x.baseQty);changes.set(x.productId,a);}
     for(const x of edited){const a=changes.get(x.productId)||{productId:x.productId,name:x.itemName||"सामान",oldQty:0,newQty:0};a.newQty+=Number(x.baseQty);changes.set(x.productId,a);}
+    if(changes.size>7)throw new Error("इस बिल में Edit के दौरान कुल 7 से अधिक अलग-अलग सामान बदल रहे हैं। कृपया बदलाव को छोटे बिलों में बाँटें।");
     const refs=[];for(const a of changes.values()){const ref=doc(db,"shops",user.uid,"products",a.productId);refs.push({a,ref,snap:await tx.get(ref)});}
     for(const x of refs){if(!x.snap.exists())throw new Error(x.a.name+" का सामान स्टॉक में नहीं मिला।");if(Number(x.snap.data().stock||0)+x.a.oldQty-x.a.newQty<0)throw new Error(x.a.name+" का स्टॉक कम है।");}
     for(const x of refs){const oldStock=Number(x.snap.data().stock||0),newStock=oldStock+x.a.oldQty-x.a.newQty;if(newStock!==oldStock){const ledgerRef=doc(collection(db,"shops",user.uid,"stockMovements"));tx.update(x.ref,{stock:newStock,updatedAt:serverTimestamp()});tx.set(ledgerRef,{productId:x.a.productId,productName:x.snap.data().name||x.a.name,unit:productUnit(x.snap.data()),oldStock,newStock,delta:newStock-oldStock,reason:"BILL_EDIT",billId:editingBill.id,billNo:current.billNo||"",createdAt:serverTimestamp(),createdBy:user.uid});}}
@@ -562,6 +564,7 @@ function startEditBill(b){
    const current=billSnap.data(),items=Array.isArray(current.items)&&current.items.length?current.items:(current.productId?[{productId:current.productId,itemName:current.itemName||"सामान",baseQty:Number(current.baseQty)}]:[]);
    if(!items.length||items.some(x=>!x.productId||!Number.isFinite(Number(x.baseQty))||Number(x.baseQty)<=0))throw new Error("बिल का स्टॉक रिकॉर्ड अधूरा या गलत है; कोई बदलाव नहीं किया गया।");
    const groups=new Map();for(const x of items){const a=groups.get(x.productId)||{productId:x.productId,name:x.itemName||"सामान",qty:0};a.qty+=Number(x.baseQty||0);groups.set(x.productId,a);}
+   if(groups.size>7)throw new Error("इस पुराने बिल में 7 से अधिक अलग-अलग सामान हैं। सुरक्षा के लिए इसे अपने-आप Delete नहीं किया जा सकता; Admin सहायता लें।");
    const refs=[];for(const a of groups.values()){const ref=doc(db,"shops",user.uid,"products",a.productId);refs.push({a,ref,snap:await tx.get(ref)});}
    for(const x of refs)if(!x.snap.exists())throw new Error(x.a.name+" नहीं मिला; बिल सुरक्षित रखा गया है।");
    for(const x of refs){const oldStock=Number(x.snap.data().stock||0),newStock=oldStock+x.a.qty,ledgerRef=doc(collection(db,"shops",user.uid,"stockMovements"));tx.update(x.ref,{stock:newStock,updatedAt:serverTimestamp()});tx.set(ledgerRef,{productId:x.a.productId,productName:x.snap.data().name||x.a.name,unit:productUnit(x.snap.data()),oldStock,newStock,delta:x.a.qty,reason:"BILL_DELETE_RETURN",billId:b.id,billNo:current.billNo||"",createdAt:serverTimestamp(),createdBy:user.uid});}

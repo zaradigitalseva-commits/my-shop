@@ -429,12 +429,13 @@ service cloud.firestore {
     // Public referral lookup exposes only a referral code -> shop UID mapping.
     // A signed-in registrant can fetch one known code; listing is never allowed.
     match /publicReferralCodes/{code} {
-      allow get: if signedIn()
+      // Admin approval transactions must read the existing code (or confirm it is absent).
+      allow get: if isAdmin() || (signedIn()
         && code.matches("MSHOP-[A-Z0-9]{8}")
         && resource.data.referralCode == code
         && resource.data.status == "APPROVED"
         && resource.data.expiresAt is timestamp
-        && resource.data.expiresAt > request.time;
+        && resource.data.expiresAt > request.time);
       allow list: if false;
       allow create, update: if isAdmin()
         && request.resource.data.keys().hasOnly([

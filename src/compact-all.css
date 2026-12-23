@@ -173,3 +173,25 @@ footer { margin-top:8px; padding:10px; }
   .form-grid { gap:6px; }
   .table-wrap { overflow-x:auto; }
 }
+
+
+/* Compact, tappable Admin overview counters */
+.admin-shop-stats { grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
+.admin-shop-stats .stat-action {
+  appearance:none; width:100%; min-width:0; text-align:left; cursor:pointer;
+  display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+  gap:3px; min-height:58px; padding:7px 9px; border:1px solid rgba(100,116,139,.22);
+  background:var(--card, #fff); color:inherit; box-shadow:0 2px 7px rgba(15,23,42,.05);
+  transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease;
+}
+.admin-shop-stats .stat-action:active { transform:scale(.98); }
+.admin-shop-stats .stat-action:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+.admin-shop-stats .stat-action small { font-size:10px; line-height:1.2; }
+.admin-shop-stats .stat-action strong { font-size:17px; line-height:1.1; margin:1px 0; }
+.admin-shop-stats .stat-open-hint { font-size:9px; opacity:.72; line-height:1.1; }
+@media(max-width:760px) {
+ .admin-shop-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+ .admin-shop-stats .stat-action { min-height:54px; padding:7px 8px; border-radius:9px; }
+ .admin-shop-stats .stat-action small { font-size:9px; }
+ .admin-shop-stats .stat-action strong { font-size:16px; }
+}

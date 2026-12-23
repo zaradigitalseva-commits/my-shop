@@ -449,6 +449,27 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Global shop advertisements: only Admin manages them; only LIVE shop owners can read them.
+    match /advertisements/{advertisementId} {
+      allow get, list: if isAdmin() || (signedIn() && shopIsApproved(request.auth.uid));
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasAll(["title", "imageData", "linkUrl", "active", "createdAt", "createdBy", "updatedAt"])
+        && request.resource.data.keys().hasOnly(["title", "imageData", "linkUrl", "active", "createdAt", "createdBy", "updatedAt"])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.imageData is string
+        && request.resource.data.imageData.size() <= 850000
+        && request.resource.data.imageData.matches("data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+")
+        && request.resource.data.linkUrl is string
+        && request.resource.data.linkUrl.size() <= 2048
+        && request.resource.data.active is bool
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.createdBy is string
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
     // All other collections are denied unless rules are added explicitly.
   }
 }

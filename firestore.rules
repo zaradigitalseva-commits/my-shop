@@ -449,6 +449,55 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Global shop advertisements: Admin manages them; only approved, unexpired shop owners can read.
+    match /advertisements/{advertisementId} {
+      allow get, list: if isAdmin() || (signedIn() && shopIsApproved(request.auth.uid));
+
+      // New ads must be complete, reasonably sized, and created by the signed-in Admin.
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasAll(["title", "imageData", "linkUrl", "active", "createdAt", "createdBy", "updatedAt"])
+        && request.resource.data.keys().hasOnly(["title", "imageData", "linkUrl", "active", "createdAt", "createdBy", "updatedAt"])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.imageData is string
+        && request.resource.data.imageData.size() > 0
+        && request.resource.data.imageData.size() <= 850000
+        && request.resource.data.imageData.matches("data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+")
+        && request.resource.data.linkUrl is string
+        && request.resource.data.linkUrl.size() <= 2048
+        && (request.resource.data.linkUrl == ""
+          || request.resource.data.linkUrl.matches("https://.*")
+          || request.resource.data.linkUrl.matches("http://.*"))
+        && request.resource.data.active is bool
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+
+      // Editing/toggling cannot replace the original creator or creation time.
+      allow update: if isAdmin()
+        && request.resource.data.keys().hasAll(["title", "imageData", "linkUrl", "active", "createdAt", "createdBy", "updatedAt"])
+        && request.resource.data.keys().hasOnly(["title", "imageData", "linkUrl", "active", "createdAt", "createdBy", "updatedAt"])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.imageData is string
+        && request.resource.data.imageData.size() > 0
+        && request.resource.data.imageData.size() <= 850000
+        && request.resource.data.imageData.matches("data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+")
+        && request.resource.data.linkUrl is string
+        && request.resource.data.linkUrl.size() <= 2048
+        && (request.resource.data.linkUrl == ""
+          || request.resource.data.linkUrl.matches("https://.*")
+          || request.resource.data.linkUrl.matches("http://.*"))
+        && request.resource.data.active is bool
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isAdmin();
+    }
+
     // All other collections are denied unless rules are added explicitly.
   }
 }

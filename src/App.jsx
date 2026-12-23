@@ -161,8 +161,8 @@ function shareAdminSite(){
    const dateKeys=/^(createdAt|updatedAt|lastBillAt|paidAt|cancelledAt|recordedAt|approvedAt|expiresAt|previousExpiry|newExpiry|addedAt)$/;
    const revive=(value,key="")=>{
     if(Array.isArray(value))return value.map(x=>revive(x));
-    if(value&&typeof value==="object"){const out={};for(const [k,v] of Object.entries(value))out[k]=revive(v,k);return out;}
     if(value&&typeof value==="object"&&value.type==="firestore/timestamp/1.0"&&Number.isFinite(Number(value.seconds)))return new Date(Number(value.seconds)*1000+Number(value.nanoseconds||0)/1000000);
+    if(value&&typeof value==="object"){const out={};for(const [k,v] of Object.entries(value))out[k]=revive(v,k);return out;}
     if(typeof value==="string"&&dateKeys.test(key)&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}T/.test(value)){const d=new Date(value);if(!Number.isNaN(d.getTime()))return d;}
     return value;
    };
@@ -185,7 +185,7 @@ function shareAdminSite(){
      if(existingByName[name].has(id)){skipped++;continue;}
      const data={};for(const key of definitions[name])if(Object.prototype.hasOwnProperty.call(item,key))data[key]=revive(item[key],key);
      if(name==="bills"){
-      if(typeof data.billNo!=="string"||!String(data.customerName||"").trim()||!indianMobileDigits(data.customerMobile)||!Array.isArray(data.items)||!data.items.length||!Number.isFinite(Number(data.discount))||!Number.isFinite(Number(data.total))||!Number.isFinite(Number(data.paid))||!Array.isArray(data.paymentHistory)||!(data.createdAt instanceof Date))throw new Error("बिल "+id+" का डेटा अधूरा या गलत है।");
+      if(typeof data.billNo!=="string"||!String(data.customerName||"").trim()||!indianMobileDigits(data.customerMobile)||!Array.isArray(data.items)||!data.items.length||!Number.isFinite(Number(data.discount))||Number(data.discount)<0||!Number.isFinite(Number(data.total))||Number(data.total)<0||!Number.isFinite(Number(data.paid))||Number(data.paid)<0||Number(data.paid)>Number(data.total)||Number(data.due)!==Number(data.total)-Number(data.paid)||!Array.isArray(data.paymentHistory)||!(data.createdAt instanceof Date))throw new Error("बिल "+id+" का डेटा अधूरा या गलत है।");
       data.customerMobile=indianMobileDigits(data.customerMobile);data.createdBy=user.uid;
      }else if(name==="products"){
       if(!String(data.name||"").trim()||!UNIT_CONFIG[data.unit]||![data.purchasePrice,data.salePrice,data.stock].every(v=>Number.isFinite(Number(v))&&Number(v)>=0)||!(data.createdAt instanceof Date)||!(data.updatedAt instanceof Date))throw new Error("सामान "+id+" का डेटा अधूरा या गलत है।");

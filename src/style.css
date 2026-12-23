@@ -739,3 +739,8 @@ footer{padding:16px 12px;font-size:10px;margin-top:12px}
 .help-item.open{border-color:#a5b4fc;background:linear-gradient(145deg,#eef2ff,#faf5ff)}
 .help-answer{margin:0;padding:0 18px 18px;color:#334155;line-height:1.8;font-weight:600}
 @media(max-width:760px){header .header-actions{gap:7px;flex-wrap:wrap;justify-content:flex-end}.language-select{max-width:100px}.help-question{padding:14px}}
+
+
+/* Compact Hindi / English selector in the header */
+header .header-actions .language-select{width:86px!important;min-width:0!important;max-width:86px!important;height:32px!important;min-height:32px!important;padding:4px 7px!important;font-size:12px!important;line-height:1.1!important;border-radius:9px!important;box-shadow:inset 0 1px 0 #fff,0 2px 0 #312e81,0 3px 7px #11182718!important;flex:0 0 86px!important}
+@media(max-width:480px){header .header-actions .language-select{width:78px!important;max-width:78px!important;flex-basis:78px!important;height:30px!important;min-height:30px!important;font-size:11px!important;padding:3px 5px!important}}

@@ -137,7 +137,9 @@ service cloud.firestore {
         && request.resource.data.referralDaysHistory.toSet().hasAll(resource.data.get("referralDaysHistory", []).toSet())
         && request.resource.data.referralDaysHistory[resource.data.get("referralDaysHistory", []).size()].days == resource.data.referralDaysAvailable
         && request.resource.data.referralDaysHistory[resource.data.get("referralDaysHistory", []).size()].keys().hasOnly(["days","addedAt","expiresAtBefore","expiresAtAfter"])
-        && request.resource.data.referralDaysHistory[resource.data.get("referralDaysHistory", []).size()].addedAt == request.time
+        && request.resource.data.referralDaysHistory[resource.data.get("referralDaysHistory", []).size()].addedAt is timestamp
+        && request.resource.data.referralDaysHistory[resource.data.get("referralDaysHistory", []).size()].addedAt >= request.time - duration.value(5, "m")
+        && request.resource.data.referralDaysHistory[resource.data.get("referralDaysHistory", []).size()].addedAt <= request.time + duration.value(5, "m")
         && request.resource.data.referralDaysHistory[resource.data.get("referralDaysHistory", []).size()].expiresAtBefore == resource.data.expiresAt
         && request.resource.data.referralDaysHistory[resource.data.get("referralDaysHistory", []).size()].expiresAtAfter == request.resource.data.expiresAt
         && request.resource.data.updatedAt == request.time
@@ -191,7 +193,9 @@ service cloud.firestore {
         && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].mobile == resource.data.mobile
         && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].whatsapp == resource.data.whatsapp
         && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].referralId == resource.data.referralId
-        && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].requestedAt == request.time
+        && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].requestedAt is timestamp
+        && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].requestedAt >= request.time - duration.value(5, "m")
+        && request.resource.data.referralRedemptionHistory[resource.data.get("referralRedemptionHistory", []).size()].requestedAt <= request.time + duration.value(5, "m")
         && request.resource.data.updatedAt == request.time
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           "referralDaysAvailable", "referralDaysRedeemed", "referralRedemptionHistory", "updatedAt"

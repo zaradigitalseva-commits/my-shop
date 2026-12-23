@@ -335,7 +335,7 @@ async function approveShop(id,selectedDays=30,payment=null){
     const old=data.expiresAt?.toDate?data.expiresAt.toDate():data.expiresAt instanceof Date?data.expiresAt:null;
     const now=new Date(),base=old&&old>now?old:now,next=new Date(base.getTime()+available*86400000);
     const history=Array.isArray(data.referralDaysHistory)?data.referralDaysHistory:[];
-    tx.update(ref,{expiresAt:next,referralDaysAvailable:0,referralDaysUsed:Number(data.referralDaysUsed||0)+available,referralDaysHistory:[...history,{days:available,addedAt:serverTimestamp(),expiresAtBefore:old,expiresAtAfter:next}],updatedAt:serverTimestamp()});
+    tx.update(ref,{expiresAt:next,referralDaysAvailable:0,referralDaysUsed:Number(data.referralDaysUsed||0)+available,referralDaysHistory:[...history,{days:available,addedAt:new Date(),expiresAtBefore:old,expiresAtAfter:next}],updatedAt:serverTimestamp()});
     added=available;
    });
    setNotice(added+" Referral दिन आपकी दुकान की अवधि में जोड़ दिए गए हैं।");
@@ -356,7 +356,7 @@ async function approveShop(id,selectedDays=30,payment=null){
     const amount=(redeemDays/30)*300;
     const requestId="RDM-"+Date.now()+"-"+Math.random().toString(36).slice(2,7).toUpperCase();
     const history=Array.isArray(data.referralRedemptionHistory)?data.referralRedemptionHistory:[];
-    const request={requestId,shopId:user.uid,ownerUid:user.uid,ownerEmail:user.email||data.ownerEmail||"",ownerName:data.ownerName||"",shopName:data.shopName||"",mobile:data.mobile||"",whatsapp:data.whatsapp||"",referralId:data.referralId||"",days:redeemDays,amount,status:"PENDING",requestedAt:serverTimestamp()};
+    const request={requestId,shopId:user.uid,ownerUid:user.uid,ownerEmail:user.email||data.ownerEmail||"",ownerName:data.ownerName||"",shopName:data.shopName||"",mobile:data.mobile||"",whatsapp:data.whatsapp||"",referralId:data.referralId||"",days:redeemDays,amount,status:"PENDING",requestedAt:new Date()};
     tx.update(ref,{referralDaysAvailable:available-redeemDays,referralDaysRedeemed:Number(data.referralDaysRedeemed||0)+redeemDays,referralRedemptionHistory:[...history,request],updatedAt:serverTimestamp()});
     requestInfo={...request,referralCount:Number(data.referralCount||0)};
    });

@@ -318,12 +318,6 @@ service cloud.firestore {
           && request.resource.data.reason in ["OPENING_STOCK","SALE","MANUAL_ADJUSTMENT","BILL_EDIT","BILL_DELETE_RETURN"]
           && request.resource.data.createdAt is timestamp
           && request.resource.data.createdBy == request.auth.uid
-          && (request.resource.data.get("restoredAt", null) == request.time
-            || (
-              existsAfter(/databases/$(database)/documents/shops/$(shopId)/products/$(request.resource.data.productId))
-              && getAfter(/databases/$(database)/documents/shops/$(shopId)/products/$(request.resource.data.productId)).data.stock == request.resource.data.newStock
-              && getAfter(/databases/$(database)/documents/shops/$(shopId)/products/$(request.resource.data.productId)).data.unit == request.resource.data.unit
-            ))
           && (request.resource.data.createdAt == request.time || request.resource.data.get("restoredAt", null) == request.time));
         allow update, delete: if isAdmin();
       }

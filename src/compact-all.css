@@ -129,3 +129,47 @@ footer { padding: 12px 10px; margin-top: 9px; font-size: 9px; }
 @media (prefers-reduced-motion: reduce) {
   .btn, .card, .stat, .link-btn, .customer-select { transition: none !important; }
 }
+
+
+/* Final compact pass: apply consistently to every dashboard section and nested panel. */
+.app main { width:min(1180px,calc(100% - 18px)); margin:9px auto; }
+.card, .welcome, .form-card, .admin-note, .expiry-reminders,
+.customer-bills, .bill-preview, .payment-history {
+  padding:10px !important;
+  border-radius:10px !important;
+}
+.card + .card, .card .card { margin-top:8px; }
+.card h2, .card h3 { margin-top:0; margin-bottom:7px; }
+.section-head { padding:2px 0; margin-bottom:7px; }
+.section-head h1, .form-card h1 { font-size:19px; line-height:1.25; }
+.stats { gap:7px; margin:7px 0; }
+.stat { min-height:52px; padding:7px 9px; border-radius:10px; }
+.stat strong { font-size:16px; margin-top:2px; }
+.tabs { margin:7px 0 9px; padding:4px; gap:4px; border-radius:9px; }
+.tabs button { padding:6px 8px; min-height:27px; font-size:10px; }
+.admin-section-nav { gap:5px !important; margin:7px 0 !important; }
+.admin-section-nav .btn { min-height:27px; padding:5px 7px; }
+.form-grid { gap:7px; margin-top:8px; }
+.form-grid label, label { gap:4px; }
+input, select, textarea { min-height:31px; padding:6px 8px; border-radius:7px; }
+.btn { min-height:29px; padding:5px 8px; border-radius:8px; }
+.table-wrap { border-radius:8px; }
+th, td { padding:6px 5px; }
+.admin-tools { gap:6px; margin-bottom:8px; }
+footer { margin-top:8px; padding:10px; }
+@media (min-width:761px) {
+  .app main { width:min(1180px,calc(100% - 28px)); }
+  .card, .welcome { padding:12px !important; }
+  .stats { gap:8px; }
+}
+@media (max-width:760px) {
+  .app main { width:calc(100% - 12px); margin:6px auto; }
+  .card, .welcome, .form-card { padding:9px !important; }
+  .section-head h1, .form-card h1 { font-size:18px; }
+  .stat { min-height:49px; padding:7px; }
+  .tabs button { padding:5px 6px; }
+  .admin-section-nav { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .admin-section-nav .btn { min-height:26px; font-size:9px; }
+  .form-grid { gap:6px; }
+  .table-wrap { overflow-x:auto; }
+}

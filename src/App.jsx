@@ -171,9 +171,14 @@ function shareAdminSite(){
    const tableSection=(title,headers,records,rowFor)=>{
     section(title);
     if(!records.length){lines.push("कोई रिकॉर्ड नहीं है।");return;}
-    lines.push(headers.join("  |  "));
-    lines.push("-".repeat(Math.min(120,headers.join("  |  ").length+20)));
-    records.forEach(record=>lines.push(rowFor(record).map(value=>String(value??"—").replace(/[\\r\\n]+/g," ").trim()||"—").join("  |  ")));
+    const cleanCell=value=>String(value??"—").replace(/[\\r\\n]+/g," ").trim()||"—";
+    const rows=records.map(record=>rowFor(record).map(cleanCell));
+    headers.forEach((header,columnIndex)=>{
+     const heading=header==="ग्राहक का नाम"?"ग्राहक":header==="WhatsApp नंबर"?"मोबाइल":header;
+     lines.push(records.map((record,index)=>heading+" "+(index+1)).join("  |  "));
+     lines.push(rows.map(row=>row[columnIndex]??"—").join("  |  "));
+     lines.push("");
+    });
    };
    const bills=clean.collections.bills||[];
    tableSection("सभी बिल",["बिल नंबर","तारीख","ग्राहक का नाम","WhatsApp नंबर","सामान","कुल","जमा","बाकी"],bills,b=>{

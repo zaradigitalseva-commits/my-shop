@@ -498,28 +498,35 @@ function startEditBill(b){
  async function removeProduct(p){try{if(Number(p.stock||0)>0){setError("इस सामान का स्टॉक पहले 0 करें। स्टॉक बचा होने पर सामान Delete नहीं किया जा सकता।");return;}const latestBills=await getDocs(collection(db,"shops",user.uid,"bills"));const usedInBills=latestBills.docs.some(snap=>{const b=snap.data();return b.productId===p.id||(Array.isArray(b.items)&&b.items.some(item=>item.productId===p.id));});if(usedInBills){setError("यह सामान पुराने बिलों में इस्तेमाल हुआ है। पुराने बिल और ग्राहक का हिसाब सुरक्षित रखने के लिए इसे Delete नहीं किया जा सकता। स्टॉक 0 करके इसे इस्तेमाल बंद कर सकते हैं।");return;}if(!window.confirm(p.name+" को स्टॉक सूची से हटाना चाहते हैं?"))return;await deleteDoc(doc(db,"shops",user.uid,"products",p.id));setNotice("सामान हटाया गया।");}catch(e){setError("बिल जाँच पूरी नहीं हो सकी, इसलिए सामान Delete नहीं किया गया। इंटरनेट/Firebase कनेक्शन जाँचें। ("+e.message+")");}}
  async function collectPayment(b){const raw=window.prompt("इस बिल में ग्राहक से कितनी राशि प्राप्त हुई? (₹)");if(raw===null)return;const amount=Number(raw);if(!Number.isFinite(amount)||amount<=0){setError("कृपया सही भुगतान राशि लिखें।");return;}setBusy(true);setError("");try{const ref=doc(db,"shops",user.uid,"bills",b.id);await runTransaction(db,async tx=>{const snap=await tx.get(ref);if(!snap.exists())throw new Error("बिल नहीं मिला।");const data=snap.data(),paid=Number(data.paid||0),due=Math.max(0,Number(data.total||0)-paid);if(amount>due)throw new Error("भुगतान बाकी राशि से अधिक नहीं हो सकता।");const paymentHistory=Array.isArray(data.paymentHistory)?data.paymentHistory:[];tx.update(ref,{paid:paid+amount,due:Math.max(0,due-amount),paymentHistory:[...paymentHistory,{amount,paidAt:new Date(),recordedBy:user.uid}],updatedAt:serverTimestamp()});});}catch(e){setError(e.message);}finally{setBusy(false);}}
  function billText(b){
-  const items=Array.isArray(b.items)&&b.items.length?b.items:[{itemName:b.itemName||"सामान",qty:b.qty||1,price:b.price||0,amount:Number(b.qty||1)*Number(b.price||0)}];
-  const rows=items.map((x,i)=>
-    (i+1)+". "+String(x.itemName||"सामान")+"\n"+
-    "   मात्रा: "+x.qty+" "+(x.billUnit||(x.unit==="kg"?"ग्राम":x.unit==="service"?"बार":"पीस"))+"\n"+
-    "   रेट: "+money(x.price)+" /"+(x.unit==="service"?"बार":UNIT_CONFIG[x.unit]?.stock||"पीस")+"\n"+
-    "   इस सामान का कुल: "+money(x.amount??(Number(x.qty||0)*Number(x.price||0)))
-  ).join("\n\n");
+  const items=Array.isArray(b.items)&&b.items.length?b.items:[{itemName:b.itemName||"Item",qty:b.qty||1,price:b.price||0,amount:Number(b.qty||1)*Number(b.price||0)}];
+  const billUnits={पीस:"piece",किलो:"kilogram",ग्राम:"gram",लीटर:"litre",मिलीलीटर:"millilitre",मीटर:"metre",सेंटीमीटर:"centimetre",फीट:"foot",इंच:"inch",दर्जन:"dozen",पैकेट:"packet",बॉक्स:"box"};
+  const rateUnits={piece:"piece",kg:"kilogram",liter:"litre",meter:"metre",feet:"foot",inch:"inch",dozen:"dozen",packet:"packet",box:"box",service:"service"};
+  const englishDate=(()=>{const d=b.createdAt?.toDate?b.createdAt.toDate():b.createdAt instanceof Date?b.createdAt:new Date(b.createdAt);return d&&!Number.isNaN(d.getTime())?d.toLocaleDateString("en-IN"):"—";})();
+  const rows=items.map((x,i)=>{
+    const rawUnit=x.billUnit||(x.unit==="kg"?"ग्राम":x.unit==="service"?"बार":"पीस");
+    const qtyUnit=billUnits[rawUnit]||rawUnit;
+    const rateUnit=rateUnits[x.unit]||(x.unit==="service"?"service":"piece");
+    return (i+1)+". "+String(x.itemName||"Item")+"\n"+
+      "   Quantity: "+x.qty+" "+qtyUnit+"\n"+
+      "   Rate: "+money(x.price)+" / "+rateUnit+"\n"+
+      "   Item Total: "+money(x.amount??(Number(x.qty||0)*Number(x.price||0)));
+  }).join("\n\n");
   return "*"+(shop?.shopName||"MY SHOP")+"*\n"+
-    "*बिक्री बिल*\n"+
-    "बिल नं.: "+(b.billNo||"—")+"\n"+
-    "दिनांक: "+dateText(b.createdAt)+"\n"+
-    "ग्राहक: "+(b.customerName||"—")+"\n"+
-    "WhatsApp: "+(b.customerMobile||"—")+"\n\n"+
-    "*सामान का विवरण*\n"+
+    "*SALES INVOICE*\n"+
+    "Bill No.: "+(b.billNo||"—")+"\n"+
+    "Date: "+englishDate+"\n"+
+    "Customer: "+(b.customerName||"—")+"\n"+
+    "Mobile: "+(b.customerMobile||"—")+"\n\n"+
+    "*ITEM DETAILS*\n"+
     rows+"\n\n"+
     "--------------------\n"+
-    "कुल: "+money(Number(b.total||0)+Number(b.discount||0))+"\n"+
-    "छूट: "+money(b.discount)+"\n"+
-    "*देय रकम: "+money(b.total)+"*\n"+
-    "जमा: "+money(b.paid)+"\n"+
-    "*बाकी: "+money(billDue(b))+"*\n\n"+
-    "धन्यवाद! फिर आइए।";
+    "Subtotal: "+money(Number(b.total||0)+Number(b.discount||0))+"\n"+
+    "Discount: "+money(b.discount)+"\n"+
+    "*Amount Due: "+money(b.total)+"*\n"+
+    "Paid: "+money(b.paid)+"\n"+
+    "*Balance Due: "+money(billDue(b))+"*\n\n"+
+    "Thank you for your business!\n"+
+    "Please visit again.";
 }
  function shareBill(b){
   const phone=normalizePhone(b.customerMobile);

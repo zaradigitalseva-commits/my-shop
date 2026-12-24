@@ -820,10 +820,10 @@ header .header-actions .language-select{width:86px!important;min-width:0!importa
 
 /* Centered stock validation popup */
 .stock-error-overlay{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.68);backdrop-filter:blur(4px)}
-.stock-error-popup{width:min(440px,100%);padding:25px 22px 22px;border:1px solid #fecaca;border-radius:20px;background:linear-gradient(145deg,#fff,#fff7ed);box-shadow:0 22px 70px rgba(0,0,0,.35);text-align:center;animation:stockPopupIn .18s ease-out}
+.stock-error-popup{width:min(520px,100%);padding:25px 22px 22px;border:1px solid #fecaca;border-radius:20px;background:linear-gradient(145deg,#fff,#fff7ed);box-shadow:0 22px 70px rgba(0,0,0,.35);text-align:center;animation:stockPopupIn .18s ease-out}
 .stock-error-icon{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 12px;border-radius:50%;background:linear-gradient(145deg,#fb923c,#dc2626);color:#fff;font-size:32px;font-weight:950;box-shadow:0 4px 0 #991b1b}
 .stock-error-popup h2{margin:4px 0 10px;color:#991b1b;font-size:23px}
-.stock-error-popup p{margin:0 0 20px;color:#7f1d1d;font-size:16px;font-weight:750;line-height:1.65;overflow-wrap:anywhere}
+.stock-error-popup p{white-space:pre-line;text-align:left;margin:0 0 20px;color:#7f1d1d;font-size:16px;font-weight:750;line-height:1.65;overflow-wrap:anywhere}
 .stock-error-popup .btn{min-width:140px;min-height:44px;font-size:15px}
 @keyframes stockPopupIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.stock-error-popup{animation:none}}

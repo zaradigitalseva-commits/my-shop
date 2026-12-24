@@ -512,10 +512,11 @@ function startEditBill(b){
   return out.replace(/\\s+/g," ").trim();
  }
  function billText(b){
+  const englishUnit=value=>({"पीस":"Pc","ग्राम":"g","किलो":"Kg","लीटर":"Litre","मिलीलीटर":"ml","मीटर":"m","सेंटीमीटर":"cm","फीट":"ft","इंच":"in","दर्जन":"Dozen","पैकेट":"Packet","बॉक्स":"Box","बार":"Times"}[String(value||"")]||latinText(value||"Pc"));
   const rows=(Array.isArray(b.items)?b.items:[]).map((x,i)=>
    (i+1)+". "+latinText(x.itemName||"Product")+"\n"+
-   "   Quantity: "+x.qty+" "+(x.billUnit||(x.unit==="kg"?"g":x.unit==="service"?"Times":"Pc"))+"\n"+
-   "   Rate: "+money(x.price)+" /"+(x.unit==="service"?"Time":UNIT_CONFIG[x.unit]?.stock||"Pc")+"\n"+
+   "   Quantity: "+x.qty+" "+englishUnit(x.billUnit||(x.unit==="kg"?"g":x.unit==="service"?"Times":"Pc"))+"\n"+
+   "   Rate: "+money(x.price)+" /"+englishUnit(x.unit==="service"?"Time":UNIT_CONFIG[x.unit]?.stock||"Pc")+"\n"+
    "   Item Total: "+money(x.amount??(Number(x.qty||0)*Number(x.price||0)))
   ).join("\n\n");
   return "*"+latinText(shop?.shopName||"MY SHOP")+"*\n"+

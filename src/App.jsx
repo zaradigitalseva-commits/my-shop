@@ -144,7 +144,7 @@ function shareAdminSite(){
     const body=rows.map((row,rowIndex)=>'<Row ss:Height="'+(rowIndex===0?26:21)+'">'+row.map((value,colIndex)=>cell(value,rowIndex===0?"Header":name==="Shop Profile"&&colIndex===0?"Field":"Body")).join("")+'</Row>').join("");
     return '<Worksheet ss:Name="'+name+'"><Table>'+columns+body+'</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><FrozenNoSplit/><SplitHorizontal>1</SplitHorizontal><TopRowBottomPane>1</TopRowBottomPane><ActivePane>2</ActivePane></WorksheetOptions></Worksheet>';
    };
-   const profileRows=[["Field","Value"],...Object.entries(clean.shop).map(([k,v])=>[k,v])];
+   const profileEntries=Object.entries(clean.shop);\n   const profileRows=[profileEntries.map(([key])=>key),profileEntries.map(([,value])=>value)];
    const sheets=[worksheet("Shop Profile",profileRows)];
    const titles={bills:"All Bills",products:"Products Stock",stockMovements:"Stock History",expenses:"Expenses",customers:"Customers",counters:"Bill Counter"};
    for(const name of names){

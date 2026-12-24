@@ -548,8 +548,9 @@ async function createBill(e){e.preventDefault();const customerWhatsapp=indianMob
    if(stockErrors.length)throw new Error("इन सामानों का स्टॉक कम है:\n"+stockErrors.join("\n")+"\nबिल सेव नहीं हुआ। मात्रा कम करके दोबारा कोशिश करें।");
    for(const x of productSnaps){const oldStock=Number(x.snap.data().stock||0),newStock=oldStock-x.row.baseQty,ledgerRef=doc(collection(db,"shops",user.uid,"stockMovements"));tx.update(x.ref,{stock:newStock,updatedAt:serverTimestamp()});tx.set(ledgerRef,{productId:x.row.productId,productName:x.row.itemName,unit:x.row.unit,oldStock,newStock,delta:-x.row.baseQty,reason:"SALE",billId:billRef.id,billNo:String(next).padStart(4,"0"),createdAt:serverTimestamp(),createdBy:user.uid});}
    const billNo=String(next).padStart(4,"0");
+   savedBillForWhatsApp={billNo,customerName:bill.customerName.trim(),customerMobile:customerWhatsapp,items:rows,itemName:rows.map(x=>x.itemName).join(", "),qty:rows.reduce((a,x)=>a+x.qty,0),price:rows[0]?.price||0,discount,total,paid,due:total-paid,paymentHistory:paid>0?[{amount:paid,paidAt:new Date(),recordedBy:user.uid}]:[],createdAt:new Date()};
    tx.set(counterRef,{lastNumber:next,updatedAt:serverTimestamp()});
-   tx.set(billRef,{billNo,customerName:bill.customerName.trim(),customerMobile:indianMobileDigits(bill.customerMobile),items:rows,itemName:rows.map(x=>x.itemName).join(", "),qty:rows.reduce((a,x)=>a+x.qty,0),price:rows[0]?.price||0,discount,total,paid,due:total-paid,paymentHistory:paid>0?[{amount:paid,paidAt:new Date(),recordedBy:user.uid}]:[],createdAt:serverTimestamp(),createdBy:user.uid});
+   tx.set(billRef,{...savedBillForWhatsApp,createdAt:serverTimestamp(),createdBy:user.uid});
    const customerKey=normalizePhone(bill.customerMobile);if(customerKey)tx.set(doc(db,"shops",user.uid,"customers",customerKey),{name:bill.customerName.trim(),mobile:indianMobileDigits(bill.customerMobile),lastBillAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
  });
  setBill({customerName:"",customerMobile:"",discount:"0",paid:"0"});

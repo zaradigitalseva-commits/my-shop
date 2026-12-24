@@ -17,10 +17,15 @@ service cloud.firestore {
     }
 
     function shopIsApproved(shopId) {
+      // Read the shop document once per protected write. The previous exists()
+      // plus repeated get() calls could exhaust Firestore's 20-call limit in
+      // a bill transaction that updates several products and stock movements.
+      let shop = get(/databases/$(database)/documents/shops/$(shopId));
       return isShopOwner(shopId)
-        && exists(/databases/$(database)/documents/shops/$(shopId))
-        && get(/databases/$(database)/documents/shops/$(shopId)).data.status == "APPROVED"
-        && get(/databases/$(database)/documents/shops/$(shopId)).data.expiresAt > request.time;
+        && shop != null
+        && shop.data.status == "APPROVED"
+        && shop.data.expiresAt is timestamp
+        && shop.data.expiresAt > request.time;
     }
 
     match /shops/{shopId} {

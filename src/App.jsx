@@ -3,6 +3,7 @@ import {signInWithPopup,signOut,onAuthStateChanged} from "firebase/auth";
 import {collection,doc,getDoc,getDocs,onSnapshot,orderBy,query,serverTimestamp,setDoc,addDoc,updateDoc,runTransaction,deleteDoc} from "firebase/firestore";
 import {auth,db,googleProvider} from "./firebase";
 import BackButton from "./BackButton.jsx";
+import {observeLanguage} from "./i18n.js";
 const ADMIN="zaradigitalseva@gmail.com";
 const APP_URL="https://my-shop-seven-bay.vercel.app";
 const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(Number(n||0));
@@ -48,6 +49,7 @@ async function compressAdvertisementImage(file){
 
 export default function App(){
  const [language,setLanguage]=useState(()=>localStorage.getItem("myShopLanguage")==="en"?"en":"hi"),[helpQuestion,setHelpQuestion]=useState(-1);const t=(hi,en)=>language==="en"?en:hi;
+ useEffect(()=>observeLanguage(document.getElementById("root")||document.querySelector(".app"),language),[language]);
  const [user,setUser]=useState(null),[shop,setShop]=useState(null),[shops,setShops]=useState([]),[bills,setBills]=useState([]),[products,setProducts]=useState([]),[stockMovements,setStockMovements]=useState([]),[expenses,setExpenses]=useState([]),[tab,setTab]=useState("home"),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[shopLoadFailed,setShopLoadFailed]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[whatsAppDraft,setWhatsAppDraft]=useState(null),[whatsAppPhone,setWhatsAppPhone]=useState("");
  const [form,setForm]=useState({shopName:"",ownerName:"",mobile:"",whatsapp:"",shopType:"किराना",serviceName:"",serviceItems:[{name:"",amount:"",costAmount:""}],address:"",city:"",state:""});
  const [adminSearch,setAdminSearch]=useState(""),[adminFilter,setAdminFilter]=useState("ALL"),[adminDaysByShop,setAdminDaysByShop]=useState({});

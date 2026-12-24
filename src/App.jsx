@@ -132,15 +132,17 @@ function shareAdminSite(){
    const serialise=value=>{if(value&&typeof value.toDate==="function")return value.toDate().toISOString();if(value instanceof Date)return value.toISOString();if(Array.isArray(value))return value.map(serialise);if(value&&typeof value==="object"){const out={};for(const [key,item] of Object.entries(value))out[key]=serialise(item);return out;}return value;};
    const clean=serialise(backup);
    const xmlEscape=value=>String(value??"").replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
-   const cell=value=>{
+   const cell=(value,styleId)=>{
     const nested=value!==null&&typeof value==="object";
     const v=nested?JSON.stringify(value):value;
     const type=typeof v==="number"&&Number.isFinite(v)?"Number":"String";
-    return '<Cell><Data ss:Type="'+type+'">'+xmlEscape(v??"")+'</Data></Cell>';
+    return '<Cell'+(styleId?' ss:StyleID="'+styleId+'"':'')+'><Data ss:Type="'+type+'">'+xmlEscape(v??"")+'</Data></Cell>';
    };
    const worksheet=(name,rows)=>{
-    const body=rows.map(row=>'<Row>'+row.map(cell).join("")+'</Row>').join("");
-    return '<Worksheet ss:Name="'+name+'"><Table>'+body+'</Table></Worksheet>';
+    const columnCount=Math.max(1,...rows.map(row=>row.length));
+    const columns=Array.from({length:columnCount},(_,i)=>'<Column ss:AutoFitWidth="0" ss:Width="'+(i===0?210:i===1?190:160)+'"/>').join("");
+    const body=rows.map((row,rowIndex)=>'<Row ss:Height="'+(rowIndex===0?26:21)+'">'+row.map((value,colIndex)=>cell(value,rowIndex===0?"Header":name==="Shop Profile"&&colIndex===0?"Field":"Body")).join("")+'</Row>').join("");
+    return '<Worksheet ss:Name="'+name+'"><Table>'+columns+body+'</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><FrozenNoSplit/><SplitHorizontal>1</SplitHorizontal><TopRowBottomPane>1</TopRowBottomPane><ActivePane>2</ActivePane></WorksheetOptions></Worksheet>';
    };
    const profileRows=[["Field","Value"],...Object.entries(clean.shop).map(([k,v])=>[k,v])];
    const sheets=[worksheet("Shop Profile",profileRows)];
@@ -151,7 +153,8 @@ function shareAdminSite(){
     const rows=[keys.length?keys:["No records"],...records.map(record=>keys.map(key=>record[key]))];
     sheets.push(worksheet(titles[name],rows));
    }
-   const workbook='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet" xmlns:html="http://www.w3.org/TR/REC-html40">'+sheets.join("")+'</Workbook>';
+   const styles='<Styles><Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center"/><Font ss:FontName="Aptos" ss:Size="10"/></Style><Style ss:ID="Header"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Font ss:Bold="1" ss:Color="#FFFFFF" ss:Size="10"/><Interior ss:Color="#1D4ED8" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#163A70"/></Borders></Style><Style ss:ID="Field"><Font ss:Bold="1" ss:Color="#1E3A8A"/><Interior ss:Color="#DBEAFE" ss:Pattern="Solid"/></Style><Style ss:ID="Body"><Alignment ss:Vertical="Center" ss:WrapText="1"/></Style></Styles>';
+   const workbook='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet" xmlns:html="http://www.w3.org/TR/REC-html40">'+styles+sheets.join("")+'</Workbook>';
    const blob=new Blob([workbook],{type:"application/vnd.ms-excel;charset=utf-8"});
    const url=URL.createObjectURL(blob),a=document.createElement("a");
    a.href=url;a.download="my-shop-backup-"+localDateKey(new Date())+".xls";

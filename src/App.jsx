@@ -137,24 +137,20 @@ function shareAdminSite(){
     return value;
    };
    const clean=serialise({shop:{...shop},collections});
-   const labels={shopName:"दुकान का नाम",ownerName:"मालिक का नाम",ownerEmail:"ईमेल",mobile:"मोबाइल",whatsapp:"WhatsApp",shopType:"दुकान का प्रकार",serviceName:"सर्विस",address:"पता",city:"शहर",state:"राज्य",status:"स्थिति",referralId:"Referral ID",createdAt:"रजिस्ट्रेशन तारीख",approvedAt:"मंजूरी तारीख",expiresAt:"LIVE समाप्ति",name:"नाम",amount:"रकम",title:"खर्च का नाम",category:"श्रेणी",date:"तारीख",note:"नोट",productName:"सामान",oldStock:"पुराना स्टॉक",newStock:"नया स्टॉक",delta:"बदलाव",reason:"कारण",stock:"मौजूदा स्टॉक",purchasePrice:"खरीद दर",salePrice:"बिक्री दर",unit:"इकाई",customerName:"ग्राहक",customerMobile:"ग्राहक मोबाइल",billNo:"बिल नंबर",qty:"मात्रा",price:"दर",total:"कुल बिल",discount:"छूट",paid:"जमा",due:"बाकी",lastNumber:"आखिरी बिल नंबर",lastBillAt:"आखिरी बिल तारीख",updatedAt:"अपडेट तारीख",createdAt:"तारीख"};
-   const valueText=value=>{
-    if(value===null||value===undefined||value==="")return "—";
-    if(typeof value==="boolean")return value?"हाँ":"नहीं";
-    if(typeof value==="object")return JSON.stringify(value);
-    return String(value);
-   };
    const displayValue=value=>{
     if(value===null||value===undefined||value==="")return "—";
     if(typeof value==="boolean")return value?"हाँ":"नहीं";
     if(typeof value==="number")return Number.isFinite(value)?value.toLocaleString("en-IN"):"—";
-    if(typeof value==="string"&&/^\d{4}-\\d{2}-\\d{2}T/.test(value)){const d=new Date(value);if(!Number.isNaN(d.getTime()))return d.toLocaleString("hi-IN");}
-    if(typeof value==="object")return JSON.stringify(value,null,2);
+    if(typeof value==="string"&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}T/.test(value)){
+     const d=new Date(value);
+     if(!Number.isNaN(d.getTime()))return d.toLocaleString("hi-IN");
+    }
+    if(typeof value==="object")return JSON.stringify(value);
     return String(value);
    };
-   const field=(label,value)=>{lines.push(label);lines.push(displayValue(value));lines.push("");};
    const moneyText=value=>"₹"+Number(value||0).toLocaleString("en-IN");
    const lines=["MY SHOP  |  दुकान का बैकअप","बैकअप तारीख",new Date().toLocaleString("hi-IN"),"=".repeat(56),"","दुकान की जानकारी","=".repeat(56)];
+   const field=(label,value)=>{lines.push(label+" : "+displayValue(value));};
    const shopFields=[
     ["दुकान का नाम",clean.shop.shopName],["मालिक का नाम",clean.shop.ownerName],["ईमेल",clean.shop.ownerEmail],
     ["मोबाइल",clean.shop.mobile],["WhatsApp",clean.shop.whatsapp],["दुकान का प्रकार",clean.shop.shopType],
@@ -163,33 +159,25 @@ function shareAdminSite(){
     ["मंजूरी तारीख",clean.shop.approvedAt],["LIVE समाप्ति",clean.shop.expiresAt]
    ];
    shopFields.forEach(([label,value])=>{if(value!==undefined&&value!==null&&value!=="")field(label,value);});
-   if(Array.isArray(clean.shop.serviceItems)&&clean.shop.serviceItems.length){
-    lines.push("सेवाओं की सूची");
-    clean.shop.serviceItems.forEach((item,index)=>{lines.push("सेवा "+(index+1));field("सेवा का नाम",item.name);field("चार्ज",moneyText(item.amount));});
-   }
    const section=title=>lines.push("","=".repeat(56),title,"=".repeat(56),"");
+   const cleanCell=value=>String(value??"—").replaceAll(String.fromCharCode(13)," ").replaceAll(String.fromCharCode(10)," ").trim()||"—";
    const tableSection=(title,headers,records,rowFor)=>{
     section(title);
     if(!records.length){lines.push("कोई रिकॉर्ड नहीं है।");return;}
-    const cleanCell=value=>String(value??"—").replace(/[\\r\\n]+/g," ").trim()||"—";
-    const rows=records.map(record=>rowFor(record).map(cleanCell));
-    headers.forEach((header,columnIndex)=>{
-     const heading=header==="ग्राहक का नाम"?"ग्राहक":header==="WhatsApp नंबर"?"मोबाइल":header;
-     lines.push(records.map((record,index)=>heading+" "+(index+1)).join("  |  "));
-     lines.push(rows.map(row=>row[columnIndex]??"—").join("  |  "));
-     lines.push("");
-    });
+    lines.push(headers.map(cleanCell).join("  |  "));
+    records.forEach(record=>lines.push(rowFor(record).map(value=>cleanCell(displayValue(value))).join("  |  ")));
    };
+   tableSection("सेवाओं की सूची",["सेवा का नाम","चार्ज"],clean.shop.serviceItems||[],item=>[item.name,moneyText(item.amount)]);
    const bills=clean.collections.bills||[];
-   tableSection("सभी बिल",["बिल नंबर","तारीख","ग्राहक का नाम","WhatsApp नंबर","सामान","कुल","जमा","बाकी"],bills,b=>{
+   tableSection("सभी बिल",["बिल नंबर","तारीख","ग्राहक का नाम","मोबाइल","सामान","कुल","जमा","बाकी"],bills,b=>{
     const items=(Array.isArray(b.items)?b.items:[]).map(item=>(item.itemName||item.name||"सामान")+" x"+String(item.qty??"—")).join(", ");
-    return [b.billNo||"—",displayValue(b.createdAt),b.customerName,b.customerMobile,items,moneyText(b.total),moneyText(b.paid),moneyText(b.due??(Number(b.total||0)-Number(b.paid||0)))];
+    return [b.billNo, b.createdAt,b.customerName,b.customerMobile,items,moneyText(b.total),moneyText(b.paid),moneyText(b.due??(Number(b.total||0)-Number(b.paid||0)))];
    });
    const sections=[
     ["products","सामान और मौजूदा स्टॉक",[["सामान का नाम","name"],["स्टॉक","stock"],["इकाई","unit"],["खरीद दर","purchasePrice"],["बिक्री दर","salePrice"],["जोड़ने की तारीख","createdAt"]]],
     ["stockMovements","स्टॉक हिस्ट्री",[["सामान","productName"],["कारण","reason"],["पुराना स्टॉक","oldStock"],["नया स्टॉक","newStock"],["बदलाव","delta"],["इकाई","unit"],["बिल नंबर","billNo"],["तारीख","createdAt"]]],
     ["expenses","दुकान के खर्च",[["खर्च का नाम","title"],["श्रेणी","category"],["रकम","amount"],["तारीख","date"],["नोट","note"]]],
-    ["customers","ग्राहक सूची",[["ग्राहक का नाम","name"],["WhatsApp नंबर","mobile"],["आखिरी बिल तारीख","lastBillAt"]]],
+    ["customers","ग्राहक सूची",[["ग्राहक का नाम","name"],["मोबाइल","mobile"],["आखिरी बिल तारीख","lastBillAt"]]],
     ["counters","बिल नंबर काउंटर",[["काउंटर","id"],["आखिरी बिल नंबर","lastNumber"],["अपडेट तारीख","updatedAt"]]]
    ];
    for(const [name,title,columns] of sections){
@@ -197,11 +185,11 @@ function shareAdminSite(){
     tableSection(title,columns.map(([label])=>label),records,record=>columns.map(([label,key])=>{
      const value=record[key];
      if(["amount","purchasePrice","salePrice"].includes(key))return moneyText(value);
-     return displayValue(value);
+     return value;
     }));
    }
    lines.push("","बैकअप समाप्त","यह TXT फाइल Notepad में पढ़ने के लिए है।");
-   const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/plain;charset=utf-8"});
+   const blob=new Blob([String.fromCharCode(0xFEFF)+lines.join(String.fromCharCode(13,10))],{type:"text/plain;charset=utf-8"});
    const url=URL.createObjectURL(blob),a=document.createElement("a");
    a.href=url;a.download="my-shop-backup-"+localDateKey(new Date())+".txt";
    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);

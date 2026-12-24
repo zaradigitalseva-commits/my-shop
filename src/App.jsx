@@ -197,7 +197,7 @@ function shareAdminSite(){
     });
    }
    lines.push("","बैकअप समाप्त","यह TXT फाइल Notepad में पढ़ने के लिए है।");
-   const blob=new Blob(["\\uFEFF"+lines.join("\\r\\n")],{type:"text/plain;charset=utf-8"});
+   const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/plain;charset=utf-8"});
    const url=URL.createObjectURL(blob),a=document.createElement("a");
    a.href=url;a.download="my-shop-backup-"+localDateKey(new Date())+".txt";
    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);

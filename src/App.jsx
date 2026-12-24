@@ -141,7 +141,7 @@ function shareAdminSite(){
     if(value===null||value===undefined||value==="")return "—";
     if(typeof value==="boolean")return value?"हाँ":"नहीं";
     if(typeof value==="number")return Number.isFinite(value)?value.toLocaleString("en-IN"):"—";
-    if(typeof value==="string"&&/^\\d{4}-\\d{2}-\\d{2}T/.test(value)){
+    if(typeof value==="string"&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}T/.test(value)){
      const d=new Date(value);
      if(!Number.isNaN(d.getTime()))return d.toLocaleString("hi-IN");
     }
@@ -160,7 +160,7 @@ function shareAdminSite(){
    ];
    shopFields.forEach(([label,value])=>{if(value!==undefined&&value!==null&&value!=="")field(label,value);});
    const section=title=>lines.push("","=".repeat(56),title,"=".repeat(56),"");
-   const cleanCell=value=>String(value??"—").replace(/[\\r\\n]+/g," ").trim()||"—";
+   const cleanCell=value=>String(value??"—").replaceAll(String.fromCharCode(13)," ").replaceAll(String.fromCharCode(10)," ").trim()||"—";
    const tableSection=(title,headers,records,rowFor)=>{
     section(title);
     if(!records.length){lines.push("कोई रिकॉर्ड नहीं है।");return;}
@@ -189,7 +189,7 @@ function shareAdminSite(){
     }));
    }
    lines.push("","बैकअप समाप्त","यह TXT फाइल Notepad में पढ़ने के लिए है।");
-   const blob=new Blob(["\\uFEFF"+lines.join("\\r\\n")],{type:"text/plain;charset=utf-8"});
+   const blob=new Blob([String.fromCharCode(0xFEFF)+lines.join(String.fromCharCode(13,10))],{type:"text/plain;charset=utf-8"});
    const url=URL.createObjectURL(blob),a=document.createElement("a");
    a.href=url;a.download="my-shop-backup-"+localDateKey(new Date())+".txt";
    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);

@@ -473,12 +473,14 @@ async function createBill(e){e.preventDefault();setBusy(true);setError("");try{
    const productSnaps=[];
    for(const group of productGroups){const productRef=doc(db,"shops",user.uid,"products",group.productId);productSnaps.push({row:group,ref:productRef,snap:await tx.get(productRef)});}
    const next=Number(counterSnap.exists()?counterSnap.data().lastNumber||0:0)+1;
+   const stockErrors=[];
    for(const x of productSnaps){
     if(!x.snap.exists())throw new Error("चुना हुआ सामान स्टॉक में नहीं मिला।");
     const rawStock=x.snap.data().stock,available=Number(rawStock);
     if(rawStock===null||rawStock===undefined||!Number.isFinite(available)||available<0)throw new Error(x.row.itemName+" का स्टॉक रिकॉर्ड सही नहीं है। पहले Products / Stock में स्टॉक ठीक करें।");
-    if(!Number.isFinite(x.row.baseQty)||x.row.baseQty<=0||x.row.baseQty>available)throw new Error(x.row.itemName+" का स्टॉक कम है। उपलब्ध: "+available+" "+(UNIT_CONFIG[x.row.unit]?.stock||"पीस")+"। इससे अधिक मात्रा का बिल सेव नहीं होगा।");
+    if(!Number.isFinite(x.row.baseQty)||x.row.baseQty<=0||x.row.baseQty>available)stockErrors.push("• "+x.row.itemName+" — उपलब्ध: "+available+" "+(UNIT_CONFIG[x.row.unit]?.stock||"पीस")+"; बिल में माँगी गई मात्रा: "+x.row.baseQty+"।");
    }
+   if(stockErrors.length)throw new Error("इन सामानों का स्टॉक कम है:\n"+stockErrors.join("\n")+"\nबिल सेव नहीं हुआ। मात्रा कम करके दोबारा कोशिश करें।");
    for(const x of productSnaps){const oldStock=Number(x.snap.data().stock||0),newStock=oldStock-x.row.baseQty,ledgerRef=doc(collection(db,"shops",user.uid,"stockMovements"));tx.update(x.ref,{stock:newStock,updatedAt:serverTimestamp()});tx.set(ledgerRef,{productId:x.row.productId,productName:x.row.itemName,unit:x.row.unit,oldStock,newStock,delta:-x.row.baseQty,reason:"SALE",billId:billRef.id,billNo:String(next).padStart(4,"0"),createdAt:serverTimestamp(),createdBy:user.uid});}
    const billNo=String(next).padStart(4,"0");
    tx.set(counterRef,{lastNumber:next,updatedAt:serverTimestamp()});

@@ -122,7 +122,7 @@ function shareAdminSite(){
   if(!user||!shop||shop.status!=="APPROVED"){setError("बैकअप केवल LIVE दुकान के मालिक डाउनलोड कर सकते हैं।");return;}
   setBusy(true);setError("");setNotice("");
   try{
-   const names=["bills","products","stockMovements","expenses","customers","counters","referrals","membershipPayments"];
+   const names=["bills","products","stockMovements","expenses","customers","counters"];
    const collections={};
    for(const name of names){
     const snap=await getDocs(collection(db,"shops",user.uid,name));

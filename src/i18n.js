@@ -32,7 +32,8 @@ export function applyLanguage(root, language) {
 }
 export function observeLanguage(root, getLanguage) {
   if (!root) return () => {};
-  const readLanguage = typeof getLanguage === "function" ? getLanguage : () => getLanguage;\n  const observer = new MutationObserver(() => applyLanguage(root, readLanguage()));
+  const readLanguage = typeof getLanguage === "function" ? getLanguage : () => getLanguage;
+  const observer = new MutationObserver(() => applyLanguage(root, readLanguage()));
   observer.observe(root, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:["placeholder","aria-label","title"]});
   applyLanguage(root, getLanguage());
   return () => observer.disconnect();

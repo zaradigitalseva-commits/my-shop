@@ -1,7 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from "react";
-import * as XLSX from "xlsx";
 import {signInWithPopup,signOut,onAuthStateChanged} from "firebase/auth";
-import {collection,doc,getDoc,getDocs,onSnapshot,orderBy,query,serverTimestamp,setDoc,addDoc,updateDoc,runTransaction,deleteDoc,writeBatch} from "firebase/firestore";
+import {collection,doc,getDoc,getDocs,onSnapshot,orderBy,query,serverTimestamp,setDoc,addDoc,updateDoc,runTransaction,deleteDoc} from "firebase/firestore";
 import {auth,db,googleProvider} from "./firebase";
 import BackButton from "./BackButton.jsx";
 const ADMIN="zaradigitalseva@gmail.com";
@@ -118,157 +117,6 @@ function shareAdminSite(){
  function editAdvertisement(ad){setAdEditingId(ad.id);setAdForm({title:ad.title||"",linkUrl:ad.linkUrl||"",imageData:ad.imageData||""});window.scrollTo({top:0,behavior:"smooth"});}
  async function toggleAdvertisement(ad){if(!isAdmin)return;try{await updateDoc(doc(db,"advertisements",ad.id),{active:!ad.active,updatedAt:serverTimestamp()});}catch(e){setError("Advertisement स्थिति नहीं बदली: "+e.message);}}
  async function deleteAdvertisement(ad){if(!isAdmin||!window.confirm("क्या यह Advertisement हमेशा के लिए Delete करना है?"))return;try{await deleteDoc(doc(db,"advertisements",ad.id));if(adEditingId===ad.id){setAdEditingId("");setAdForm({title:"",linkUrl:"",imageData:""});}setNotice("Advertisement Delete हो गया।");}catch(e){setError("Advertisement Delete नहीं हुआ: "+e.message);}}
-
- async function downloadBackup(){
-  if(!user||!shop||shop.status!=="APPROVED"){setError("बैकअप केवल LIVE दुकान के मालिक डाउनलोड कर सकते हैं।");return;}
-  setBusy(true);setError("");setNotice("");
-  try{
-   const names=["bills","products","stockMovements","expenses","customers","counters"];
-   const collections={};
-   for(const name of names){
-    const snap=await getDocs(collection(db,"shops",user.uid,name));
-    collections[name]=snap.docs.map(d=>({id:d.id,...d.data()}));
-   }
-   const serialise=value=>{
-    if(value&&typeof value.toDate==="function")return value.toDate().toISOString();
-    if(value instanceof Date)return value.toISOString();
-    if(Array.isArray(value))return value.map(serialise);
-    if(value&&typeof value==="object"){const out={};for(const [key,item] of Object.entries(value))out[key]=serialise(item);return out;}
-    return value;
-   };
-   const clean=serialise({shop:{...shop},collections});
-   const displayValue=value=>{
-    if(value===null||value===undefined||value==="")return "—";
-    if(typeof value==="boolean")return value?"हाँ":"नहीं";
-    if(typeof value==="number")return Number.isFinite(value)?value.toLocaleString("en-IN"):"—";
-    if(typeof value==="string"&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}T/.test(value)){
-     const d=new Date(value);
-     if(!Number.isNaN(d.getTime()))return d.toLocaleString("hi-IN");
-    }
-    if(typeof value==="object")return JSON.stringify(value);
-    return String(value);
-   };
-   const moneyText=value=>"₹"+Number(value||0).toLocaleString("en-IN");
-   const lines=["MY SHOP  |  दुकान का बैकअप","बैकअप तारीख",new Date().toLocaleString("hi-IN"),"=".repeat(56),"","दुकान की जानकारी","=".repeat(56)];
-   const field=(label,value)=>{lines.push(label+" : "+displayValue(value));};
-   const shopFields=[
-    ["दुकान का नाम",clean.shop.shopName],["मालिक का नाम",clean.shop.ownerName],["ईमेल",clean.shop.ownerEmail],
-    ["मोबाइल",clean.shop.mobile],["WhatsApp",clean.shop.whatsapp],["दुकान का प्रकार",clean.shop.shopType],
-    ["सर्विस",clean.shop.serviceName],["पता",clean.shop.address],["शहर",clean.shop.city],["राज्य",clean.shop.state],
-    ["स्थिति",clean.shop.status],["Referral ID",clean.shop.referralId],["रजिस्ट्रेशन तारीख",clean.shop.createdAt],
-    ["मंजूरी तारीख",clean.shop.approvedAt],["LIVE समाप्ति",clean.shop.expiresAt]
-   ];
-   shopFields.forEach(([label,value])=>{if(value!==undefined&&value!==null&&value!=="")field(label,value);});
-   const section=title=>lines.push("","=".repeat(56),title,"=".repeat(56),"");
-   const cleanCell=value=>String(value??"—").replaceAll(String.fromCharCode(13)," ").replaceAll(String.fromCharCode(10)," ").trim()||"—";
-   const tableSection=(title,headers,records,rowFor)=>{
-    section(title);
-    if(!records.length){lines.push("कोई रिकॉर्ड नहीं है।");return;}
-    lines.push(headers.map(cleanCell).join("  |  "));
-    records.forEach(record=>lines.push(rowFor(record).map(value=>cleanCell(displayValue(value))).join("  |  ")));
-   };
-   tableSection("सेवाओं की सूची",["सेवा का नाम","चार्ज"],clean.shop.serviceItems||[],item=>[item.name,moneyText(item.amount)]);
-   const bills=clean.collections.bills||[];
-   tableSection("सभी बिल",["बिल नंबर","तारीख","ग्राहक का नाम","मोबाइल","सामान","कुल","जमा","बाकी"],bills,b=>{
-    const items=(Array.isArray(b.items)?b.items:[]).map(item=>(item.itemName||item.name||"सामान")+" x"+String(item.qty??"—")).join(", ");
-    return [b.billNo, b.createdAt,b.customerName,b.customerMobile,items,moneyText(b.total),moneyText(b.paid),moneyText(b.due??(Number(b.total||0)-Number(b.paid||0)))];
-   });
-   const sections=[
-    ["products","सामान और मौजूदा स्टॉक",[["सामान का नाम","name"],["स्टॉक","stock"],["इकाई","unit"],["खरीद दर","purchasePrice"],["बिक्री दर","salePrice"],["जोड़ने की तारीख","createdAt"]]],
-    ["stockMovements","स्टॉक हिस्ट्री",[["सामान","productName"],["कारण","reason"],["पुराना स्टॉक","oldStock"],["नया स्टॉक","newStock"],["बदलाव","delta"],["इकाई","unit"],["बिल नंबर","billNo"],["तारीख","createdAt"]]],
-    ["expenses","दुकान के खर्च",[["खर्च का नाम","title"],["श्रेणी","category"],["रकम","amount"],["तारीख","date"],["नोट","note"]]],
-    ["customers","ग्राहक सूची",[["ग्राहक का नाम","name"],["मोबाइल","mobile"],["आखिरी बिल तारीख","lastBillAt"]]],
-    ["counters","बिल नंबर काउंटर",[["काउंटर","id"],["आखिरी बिल नंबर","lastNumber"],["अपडेट तारीख","updatedAt"]]]
-   ];
-   for(const [name,title,columns] of sections){
-    const records=clean.collections[name]||[];
-    tableSection(title,columns.map(([label])=>label),records,record=>columns.map(([label,key])=>{
-     const value=record[key];
-     if(["amount","purchasePrice","salePrice"].includes(key))return moneyText(value);
-     return value;
-    }));
-   }
-   lines.push("","बैकअप समाप्त","यह TXT फाइल Notepad में पढ़ने के लिए है।");
-   const blob=new Blob([String.fromCharCode(0xFEFF)+lines.join(String.fromCharCode(13,10))],{type:"text/plain;charset=utf-8"});
-   const url=URL.createObjectURL(blob),a=document.createElement("a");
-   a.href=url;a.download="my-shop-backup-"+localDateKey(new Date())+".txt";
-   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
-   setNotice("साफ़-सुथरा Notepad बैकअप डाउनलोड हो गया।");
-  }catch(e){setError("बैकअप पूरा नहीं हुआ: "+e.message);}
-  finally{setBusy(false);}
- }
- async function restoreBackup(event){
-  const file=event.target.files?.[0];event.target.value="";
-  if(!file)return;
-  if(!user||!shop||shopStatus(shop)!=="APPROVED"){setError("बैकअप Restore केवल LIVE दुकान के मालिक कर सकते हैं।");return;}
-  if(file.size>15*1024*1024){setError("Backup फाइल 15 MB से छोटी होनी चाहिए।");return;}
-  if(!window.confirm("Backup से पुराने बिल, सामान, स्टॉक हिस्ट्री और खर्च जोड़े जाएंगे। मौजूदा रिकॉर्ड overwrite नहीं होंगे। Restore शुरू करें?"))return;
-  setBusy(true);setError("");setNotice("");
-  try{
-   const backup=JSON.parse(await file.text());
-   if(backup?.format!=="MY_SHOP_BACKUP"||backup?.version!==1||backup?.shop?.id!==user.uid||!backup.collections||typeof backup.collections!=="object")throw new Error("यह फाइल इस दुकान का मान्य MY SHOP Backup नहीं है।");
-   const definitions={
-    bills:["billNo","customerName","customerMobile","items","itemName","qty","price","discount","total","paid","due","paymentHistory","createdAt","createdBy"],
-    products:["name","unit","purchasePrice","salePrice","stock","createdAt","updatedAt"],
-    stockMovements:["productId","productName","unit","oldStock","newStock","delta","reason","billId","billNo","createdAt","createdBy"],
-    expenses:["title","category","amount","date","note","createdAt","createdBy","cancelled","cancelledAt","cancelledBy"],
-    customers:["name","mobile","lastBillAt","updatedAt"],
-    counters:["lastNumber","updatedAt"]
-   };
-   const dateKeys=/^(createdAt|updatedAt|lastBillAt|paidAt|cancelledAt|recordedAt|approvedAt|expiresAt|previousExpiry|newExpiry|addedAt)$/;
-   const revive=(value,key="")=>{
-    if(Array.isArray(value))return value.map(x=>revive(x));
-    if(value&&typeof value==="object"&&value.type==="firestore/timestamp/1.0"&&Number.isFinite(Number(value.seconds)))return new Date(Number(value.seconds)*1000+Number(value.nanoseconds||0)/1000000);
-    if(value&&typeof value==="object"){const out={};for(const [k,v] of Object.entries(value))out[k]=revive(v,k);return out;}
-    if(typeof value==="string"&&dateKeys.test(key)&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}T/.test(value)){const d=new Date(value);if(!Number.isNaN(d.getTime()))return d;}
-    return value;
-   };
-   const prepared=[],existingByName={},names=Object.keys(definitions);
-   for(const name of names){const snap=await getDocs(collection(db,"shops",user.uid,name));existingByName[name]=new Set(snap.docs.map(d=>d.id));}
-   let skipped=0,restored=0,maxBillNumber=0;
-   const backupBills=Array.isArray(backup.collections.bills)?backup.collections.bills:[];
-   for(const item of backupBills){const n=Number(String(item?.billNo||"").replace(/[^0-9]/g,""));if(Number.isInteger(n))maxBillNumber=Math.max(maxBillNumber,n);}
-   const backupCounter=(Array.isArray(backup.collections.counters)?backup.collections.counters:[]).find(x=>x?.id==="bill-number");if(backupCounter)maxBillNumber=Math.max(maxBillNumber,Number(backupCounter.lastNumber||0));
-   const currentCounter=await getDoc(doc(db,"shops",user.uid,"counters","bill-number"));
-   if(currentCounter.exists())maxBillNumber=Math.max(maxBillNumber,Number(currentCounter.data().lastNumber||0));
-   for(const name of names){
-    if(name==="counters")continue;
-    const records=backup.collections[name]===undefined?[]:backup.collections[name];
-    if(!Array.isArray(records))throw new Error(name+" का Backup डेटा सही सूची में नहीं है।");
-    if(records.length>5000)throw new Error(name+" में बहुत अधिक रिकॉर्ड हैं।");
-    for(const item of records){
-     const id=String(item?.id||"");
-     if(!id||id.includes("/")||id.length>1500)throw new Error(name+" में एक रिकॉर्ड ID गलत है।");
-     if(existingByName[name].has(id)){skipped++;continue;}
-     const data={};for(const key of definitions[name])if(Object.prototype.hasOwnProperty.call(item,key))data[key]=revive(item[key],key);
-     if(name==="bills"){
-      if(typeof data.billNo!=="string"||!String(data.customerName||"").trim()||!indianMobileDigits(data.customerMobile)||!Array.isArray(data.items)||!data.items.length||!Number.isFinite(Number(data.discount))||Number(data.discount)<0||!Number.isFinite(Number(data.total))||Number(data.total)<0||!Number.isFinite(Number(data.paid))||Number(data.paid)<0||Number(data.paid)>Number(data.total)||Number(data.due)!==Number(data.total)-Number(data.paid)||!Array.isArray(data.paymentHistory)||!(data.createdAt instanceof Date))throw new Error("बिल "+id+" का डेटा अधूरा या गलत है।");
-      data.customerMobile=indianMobileDigits(data.customerMobile);data.createdBy=user.uid;
-     }else if(name==="products"){
-      if(!String(data.name||"").trim()||!UNIT_CONFIG[data.unit]||![data.purchasePrice,data.salePrice,data.stock].every(v=>Number.isFinite(Number(v))&&Number(v)>=0)||!(data.createdAt instanceof Date)||!(data.updatedAt instanceof Date))throw new Error("सामान "+id+" का डेटा अधूरा या गलत है।");
-     }else if(name==="stockMovements"){
-      if(!data.productId||!data.productName||!UNIT_CONFIG[data.unit]||![data.oldStock,data.newStock,data.delta].every(v=>Number.isFinite(Number(v)))||Number(data.delta)!==Number(data.newStock)-Number(data.oldStock)||!data.reason||!(data.createdAt instanceof Date))throw new Error("स्टॉक हिस्ट्री "+id+" का डेटा अधूरा या गलत है।");
-      data.createdBy=user.uid;
-     }else if(name==="expenses"){
-      if(!String(data.title||"").trim()||!String(data.category||"")||!Number.isFinite(Number(data.amount))||Number(data.amount)<=0||!data.date||!(data.createdAt instanceof Date))throw new Error("खर्च "+id+" का डेटा अधूरा या गलत है।");
-      data.createdBy=user.uid;if(data.cancelledBy)data.cancelledBy=user.uid;
-     }else if(name==="customers"){
-      if(!String(data.name||"").trim()||!indianMobileDigits(data.mobile)||!(data.lastBillAt instanceof Date)||!(data.updatedAt instanceof Date))throw new Error("ग्राहक "+id+" का डेटा अधूरा या गलत है।");
-      data.mobile=indianMobileDigits(data.mobile);
-     }else if(name==="counters"){
-      if(id!=="bill-number"||!Number.isInteger(Number(data.lastNumber))||Number(data.lastNumber)<0||!(data.updatedAt instanceof Date))throw new Error("बिल नंबर काउंटर का डेटा गलत है।");
-     }
-     data.restoredAt=serverTimestamp();prepared.push({name,id,data});
-    }
-   }
-   const counterData={lastNumber:maxBillNumber,updatedAt:serverTimestamp(),restoredAt:serverTimestamp()};
-   if(currentCounter.exists()){if(maxBillNumber>Number(currentCounter.data().lastNumber||0))prepared.push({name:"counters",id:"bill-number",data:counterData});}
-   else if(maxBillNumber>0)prepared.push({name:"counters",id:"bill-number",data:counterData});
-   for(let i=0;i<prepared.length;i+=400){const batch=writeBatch(db);for(const entry of prepared.slice(i,i+400))batch.set(doc(db,"shops",user.uid,entry.name,entry.id),entry.data);await batch.commit();restored+=Math.min(400,prepared.length-i);}
-   setNotice("Restore पूरा हुआ। "+restored+" नए रिकॉर्ड जोड़े गए और "+skipped+" मौजूदा रिकॉर्ड सुरक्षित छोड़ दिए गए। Referral और Membership Ledger Admin-सुरक्षित रिकॉर्ड हैं; उन्हें Restore नहीं किया गया।");
-  }catch(e){setError("Backup Restore पूरा नहीं हुआ: "+(e.message||"फाइल जाँचें और दोबारा कोशिश करें।"));}
-  finally{setBusy(false);}
- }
 
  async function saveProfile(e){e.preventDefault();if(!user||!shop)return;const data={shopName:profileForm.shopName.trim(),ownerName:profileForm.ownerName.trim(),mobile:indianMobileDigits(profileForm.mobile),whatsapp:profileForm.whatsapp.trim(),shopType:profileForm.shopType,address:profileForm.address.trim(),city:profileForm.city.trim(),state:profileForm.state.trim()};if(!data.shopName||!data.ownerName||!normalizePhone(data.mobile)){setError("दुकान, मालिक और सही 10 अंकों का भारतीय मोबाइल नंबर भरें।");return;}setBusy(true);setError("");try{await updateDoc(doc(db,"shops",user.uid),{...data,profileUpdatedAt:serverTimestamp()});setNotice("दुकान की प्रोफाइल सेव हो गई।");}catch(e){setError("प्रोफाइल सेव नहीं हुई: "+e.message);}finally{setBusy(false);}}
  async function reloadShop(){if(!user)return;setBusy(true);setError("");try{const snap=await getDoc(doc(db,"shops",user.uid));setShop(snap.exists()?{id:snap.id,...snap.data()}:null);setShopLoadFailed(false);}catch(e){setShopLoadFailed(true);setError("दुकान का डेटा अभी नहीं मिला। इंटरनेट/Firebase कनेक्शन जाँचें। ("+e.message+")");}finally{setBusy(false);}}
@@ -687,9 +535,8 @@ function startEditBill(b){
  shopStatus(shop)==="EXPIRED"?<section className="welcome card"><span className="status REJECTED">सदस्यता समाप्त</span><h1>Renewal आवश्यक है</h1><p>आपकी दुकान की अवधि समाप्त हो गई है। दोबारा LIVE कराने के लिए Admin से WhatsApp पर संपर्क करें।</p><button className="btn primary" onClick={()=>window.open("https://wa.me/919112170192?text="+encodeURIComponent("नमस्ते, मेरी MY SHOP सदस्यता समाप्त हो गई है। कृपया Renewal में मदद करें।"),"_blank")}>Admin से WhatsApp पर संपर्क करें</button></section>:
  shop.status==="PENDING"?<section className="welcome card"><span className="status PENDING">मंज़ूरी बाकी</span><h1>रजिस्ट्रेशन प्राप्त हुआ</h1><p>{shop.shopName} के लिए दुकान Active करवाने हेतु ₹600 का भुगतान करें। भुगतान की पुष्टि और Admin की मंज़ूरी के बाद ही डैशबोर्ड LIVE होगा।</p><button className="btn primary" onClick={()=>window.open("https://wa.me/919112170192?text="+encodeURIComponent("नमस्ते Admin, मेरी MY SHOP दुकान को Active करवाना है।\n\nदुकान: "+(shop.shopName||"")+"\nमालिक: "+(shop.ownerName||"")+"\nमोबाइल: "+(shop.mobile||"")+"\nईमेल: "+(shop.ownerEmail||user.email||"")+"\n\nमैं ₹600 भुगतान करना चाहता/चाहती हूँ। कृपया भुगतान की जानकारी भेजें।"),"_blank")}>दुकान Active करें – ₹600</button><button className="btn ghost" onClick={async()=>{const s=await getDoc(doc(db,"shops",user.uid));if(s.exists())setShop({id:s.id,...s.data()});}}>स्थिति Refresh करें</button></section>:
  shop.status!=="APPROVED"?<section className="welcome card"><h1>दुकान का एक्सेस उपलब्ध नहीं है</h1><p>आपकी दुकान की स्थिति: {shop.status}</p></section>:
- <section><div className="section-head"><div><span className="eyebrow">SHOP DASHBOARD</span><h1>{shop.shopName}</h1><p>{shop.ownerName} · {shop.city}</p></div><span className="status APPROVED">LIVE</span></div><div className="card" style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><div><b>सदस्यता रिचार्ज</b><p className="muted" style={{margin:"4px 0 0"}}>अवधि बढ़ाने के लिए Admin से WhatsApp पर संपर्क करें।</p></div><button className="btn primary" onClick={()=>window.open("https://wa.me/919112170192?text="+encodeURIComponent("नमस्ते Admin, मुझे अपनी MY SHOP सदस्यता Recharge करवानी है।\nदुकान: "+(shop.shopName||"")+"\nमालिक: "+(shop.ownerName||"")+"\nमोबाइल: "+(shop.mobile||"")+"\nकृपया Recharge की प्रक्रिया और भुगतान की जानकारी दें।"),"_blank")}>Recharge करें</button></div><nav className="tabs">{[["home",t("Overview","Overview")],["referral",t("मेरा Referral","My Referral")],["new",t("नया बिल","New Bill")],["bills",t("सभी बिल","All Bills")],["products",t("Products / Stock","Products / Stock")],["customers",t("ग्राहक हिस्ट्री","Customer History")],["ledger",t("स्टॉक हिस्ट्री","Stock History")],["expenses",t("दुकान का खर्च","Shop Expenses")],["profit",t("मुनाफा रिपोर्ट","Profit Report")],["profile",t("दुकान प्रोफाइल","Shop Profile")],["backup",t("डेटा बैकअप","Data Backup")],["help",t("Help / सहायता","Help")]].map(([id,label])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}>{label}</button>)}</nav>
- {tab==="help"&&<div className="card help-page"><div className="section-head"><div><span className="eyebrow">{t("MY SHOP सहायता केंद्र","MY SHOP SUPPORT CENTER")}</span><h1>{t("सहायता / Help","Help & Support")}</h1><p className="muted">{t("नीचे अपने सवाल पर क्लिक करें, जवाब खुल जाएगा।","Click a question below to view its answer.")}</p></div></div>{(language==="en"?[["How do I create a bill?","Open New Bill, enter the customer details, select products, set quantity and payment received, then save the bill."],["How can I see all bills?","Open All Bills to search bills by bill number, date or customer mobile number."],["How do I add products and stock?","Open Products / Stock and add the product name, purchase price, sale price and available quantity."],["How do I check a customer’s old purchases?","Open Customer History and search using the customer’s mobile number."],["How can I send a bill on WhatsApp?","Open the saved bill and use the WhatsApp option. The customer’s mobile number entered on the bill is used."],["How do I download a backup?","Open Data Backup and tap Download Full Backup. Keep the JSON file in a safe place."],["How do I recharge my membership?","Tap Recharge and contact the Admin on WhatsApp to extend your membership."]]:[["नया बिल कैसे बनाएं?","नया बिल खोलें, ग्राहक का नाम और मोबाइल भरें, सामान चुनें, मात्रा और जमा राशि डालें और बिल सेव करें।"],["सभी पुराने बिल कहाँ मिलेंगे?","सभी बिल में जाकर बिल नंबर, तारीख या ग्राहक के मोबाइल नंबर से बिल खोज सकते हैं।"],["नया सामान और स्टॉक कैसे जोड़ें?","Products / Stock खोलें और सामान का नाम, खरीद कीमत, बिक्री कीमत और उपलब्ध स्टॉक भरकर सेव करें।"],["ग्राहक की पुरानी खरीदारी कैसे देखें?","ग्राहक हिस्ट्री खोलें और ग्राहक के मोबाइल नंबर से खोजें।"],["WhatsApp पर बिल कैसे भेजें?","सेव किए गए बिल को खोलें और WhatsApp विकल्प दबाएँ। बिल में भरा ग्राहक का मोबाइल नंबर इस्तेमाल होगा।"],["दुकान का बैकअप कैसे लें?","डेटा बैकअप खोलें और पूरा बैकअप डाउनलोड करें दबाएँ। JSON फाइल सुरक्षित रखें।"],["सदस्यता Recharge कैसे करें?","Recharge करें दबाकर Admin से WhatsApp पर संपर्क करें। Admin आपकी सदस्यता की अवधि बढ़ाएगा।"]]).map(([q,a],i)=><div className={"help-item "+(helpQuestion===i?"open":"")} key={q}><button type="button" className="help-question" aria-expanded={helpQuestion===i} onClick={()=>setHelpQuestion(helpQuestion===i?-1:i)}><span>{q}</span><b>{helpQuestion===i?"−":"+"}</b></button>{helpQuestion===i&&<p className="help-answer">{a}</p>}</div>)}</div>}
- {tab==="backup"&&<div className="card"><div className="section-head"><div><span className="eyebrow">DATA SAFETY</span><h2>दुकान का डेटा बैकअप</h2><p className="muted">अपनी दुकान के रिकॉर्ड की सुरक्षित कॉपी अपने कंप्यूटर में डाउनलोड करें।</p></div></div><div className="bill-preview"><b>बैकअप फाइल में क्या-क्या होगा?</b><ul><li>दुकान की प्रोफाइल की कॉपी</li><li>सभी बिल और ग्राहक रिकॉर्ड</li><li>Products और मौजूदा स्टॉक</li><li>स्टॉक हिस्ट्री और दुकान के खर्च</li><li>बिल नंबर काउंटर</li></ul><p className="muted">फाइल सादा Text (.txt) फॉर्मेट में डाउनलोड होगी। इसे मोबाइल, iPhone, कंप्यूटर और Notepad या किसी भी Text Editor में खोल सकते हैं। इसमें दुकान की जानकारी, बिल, ग्राहक, सामान, स्टॉक हिस्ट्री, खर्च और बिल नंबर साफ-साफ लिखे होंगे। इसे कंप्यूटर के साथ किसी सुरक्षित दूसरी जगह भी रखें।</p></div><div className="bill-preview"><b>महत्वपूर्ण सुरक्षा सूचना</b><p className="muted">इस फाइल में ग्राहकों के नाम, मोबाइल नंबर और दुकान का हिसाब हो सकता है। इसे किसी अनजान व्यक्ति के साथ साझा न करें। यह आपके द्वारा डाउनलोड की गई कॉपी है; नई बिक्री के बाद नया बैकअप डाउनलोड करें।</p></div><button className="btn primary" onClick={downloadBackup} disabled={busy}>{busy?"बैकअप तैयार हो रहा है…":"पूरा बैकअप डाउनलोड करें"}</button></div>}
+ <section><div className="section-head"><div><span className="eyebrow">SHOP DASHBOARD</span><h1>{shop.shopName}</h1><p>{shop.ownerName} · {shop.city}</p></div><span className="status APPROVED">LIVE</span></div><div className="card" style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><div><b>सदस्यता रिचार्ज</b><p className="muted" style={{margin:"4px 0 0"}}>अवधि बढ़ाने के लिए Admin से WhatsApp पर संपर्क करें।</p></div><button className="btn primary" onClick={()=>window.open("https://wa.me/919112170192?text="+encodeURIComponent("नमस्ते Admin, मुझे अपनी MY SHOP सदस्यता Recharge करवानी है।\nदुकान: "+(shop.shopName||"")+"\nमालिक: "+(shop.ownerName||"")+"\nमोबाइल: "+(shop.mobile||"")+"\nकृपया Recharge की प्रक्रिया और भुगतान की जानकारी दें।"),"_blank")}>Recharge करें</button></div><nav className="tabs">{[["home",t("Overview","Overview")],["referral",t("मेरा Referral","My Referral")],["new",t("नया बिल","New Bill")],["bills",t("सभी बिल","All Bills")],["products",t("Products / Stock","Products / Stock")],["customers",t("ग्राहक हिस्ट्री","Customer History")],["ledger",t("स्टॉक हिस्ट्री","Stock History")],["expenses",t("दुकान का खर्च","Shop Expenses")],["profit",t("मुनाफा रिपोर्ट","Profit Report")],["profile",t("दुकान प्रोफाइल","Shop Profile")],["help",t("Help / सहायता","Help")]].map(([id,label])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}>{label}</button>)}</nav>
+ {tab==="help"&&<div className="card help-page"><div className="section-head"><div><span className="eyebrow">{t("MY SHOP सहायता केंद्र","MY SHOP SUPPORT CENTER")}</span><h1>{t("सहायता / Help","Help & Support")}</h1><p className="muted">{t("नीचे अपने सवाल पर क्लिक करें, जवाब खुल जाएगा।","Click a question below to view its answer.")}</p></div></div>{(language==="en"?[["How do I create a bill?","Open New Bill, enter the customer details, select products, set quantity and payment received, then save the bill."],["How can I see all bills?","Open All Bills to search bills by bill number, date or customer mobile number."],["How do I add products and stock?","Open Products / Stock and add the product name, purchase price, sale price and available quantity."],["How do I check a customer’s old purchases?","Open Customer History and search using the customer’s mobile number."],["How can I send a bill on WhatsApp?","Open the saved bill and use the WhatsApp option. The customer’s mobile number entered on the bill is used."],["How do I recharge my membership?","Tap Recharge and contact the Admin on WhatsApp to extend your membership."]]:[["नया बिल कैसे बनाएं?","नया बिल खोलें, ग्राहक का नाम और मोबाइल भरें, सामान चुनें, मात्रा और जमा राशि डालें और बिल सेव करें।"],["सभी पुराने बिल कहाँ मिलेंगे?","सभी बिल में जाकर बिल नंबर, तारीख या ग्राहक के मोबाइल नंबर से बिल खोज सकते हैं।"],["नया सामान और स्टॉक कैसे जोड़ें?","Products / Stock खोलें और सामान का नाम, खरीद कीमत, बिक्री कीमत और उपलब्ध स्टॉक भरकर सेव करें।"],["ग्राहक की पुरानी खरीदारी कैसे देखें?","ग्राहक हिस्ट्री खोलें और ग्राहक के मोबाइल नंबर से खोजें।"],["WhatsApp पर बिल कैसे भेजें?","सेव किए गए बिल को खोलें और WhatsApp विकल्प दबाएँ। बिल में भरा ग्राहक का मोबाइल नंबर इस्तेमाल होगा।"],["सदस्यता Recharge कैसे करें?","Recharge करें दबाकर Admin से WhatsApp पर संपर्क करें। Admin आपकी सदस्यता की अवधि बढ़ाएगा।"]]).map(([q,a],i)=><div className={"help-item "+(helpQuestion===i?"open":"")} key={q}><button type="button" className="help-question" aria-expanded={helpQuestion===i} onClick={()=>setHelpQuestion(helpQuestion===i?-1:i)}><span>{q}</span><b>{helpQuestion===i?"−":"+"}</b></button>{helpQuestion===i&&<p className="help-answer">{a}</p>}</div>)}</div>}
  {tab==="profile"&&<div className="card"><h2>दुकान की जानकारी</h2><form className="form-grid" onSubmit={saveProfile}><Field label="दुकान का नाम" value={profileForm.shopName||""} onChange={v=>setProfileForm({...profileForm,shopName:v})} required/><Field label="मालिक का नाम" value={profileForm.ownerName||""} onChange={v=>setProfileForm({...profileForm,ownerName:v})} required/><Field label="मोबाइल नंबर" value={profileForm.mobile||""} onChange={v=>setProfileForm({...profileForm,mobile:v})} required/><Field label="WhatsApp नंबर" value={profileForm.whatsapp||""} onChange={v=>setProfileForm({...profileForm,whatsapp:v})}/><Field label="दुकान का प्रकार" value={profileForm.shopType||""} onChange={v=>setProfileForm({...profileForm,shopType:v})}/><Field label="पता" value={profileForm.address||""} onChange={v=>setProfileForm({...profileForm,address:v})}/><Field label="शहर" value={profileForm.city||""} onChange={v=>setProfileForm({...profileForm,city:v})}/><Field label="राज्य" value={profileForm.state||""} onChange={v=>setProfileForm({...profileForm,state:v})}/><button className="btn primary full" disabled={busy}>प्रोफाइल सेव करें</button></form></div>}
  {tab==="ledger"&&<div className="card"><h2>स्टॉक आने-जाने की हिस्ट्री</h2>{stockMovements.length?<div className="bill-list">{stockMovements.map(m=><div className="bill-row" key={m.id}><div><b>{m.productName||"सामान"} · {m.reason==="SALE"?"बिक्री":m.reason==="MANUAL_ADJUSTMENT"?"मैनुअल बदलाव":m.reason||"स्टॉक बदलाव"}</b><small>{dateTimeText(m.createdAt)}{m.billNo?" · बिल नं. "+m.billNo:""}</small></div><div className="bill-amount"><b>{Number(m.delta)>0?"+":""}{Number(m.delta||0)} {UNIT_CONFIG[m.unit]?.stock||"पीस"}</b><small>{m.oldStock} → {m.newStock}</small></div></div>)}</div>:<p className="muted">अभी स्टॉक हिस्ट्री उपलब्ध नहीं है। पुराने बदलावों की हिस्ट्री पीछे से नहीं बनाई गई है।</p>}</div>}
  {tab==="referral"&&<div className="card referral-dashboard"><div className="section-head"><div><span className="eyebrow">SHOP REFERRAL</span><h2>मेरा Referral</h2><p className="muted">यह आपकी दुकान की व्यक्तिगत Referral ID है।</p></div></div><div className="bill-preview referral-id-card"><small>आपकी Referral ID</small><h2 style={{margin:"6px 0",letterSpacing:1}}>{shop?.referralId||"ID उपलब्ध नहीं — Admin से संपर्क करें"}</h2></div><div className="stats"><Stat label="मंज़ूर रेफरल" value={Number(shop?.referralCount||0)}/><Stat label="कुल कमाए दिन" value={Number(shop?.referralDaysEarned||0)}/><Stat label="जोड़ने के लिए बाकी दिन" value={Number(shop?.referralDaysAvailable||0)}/><Stat label="अवधि में जोड़े गए दिन" value={Number(shop?.referralDaysUsed||0)}/></div><div className="bill-preview referral-actions-card"><div className="actions"><button className="btn primary" onClick={addReferralDays} disabled={busy||Number(shop?.referralDaysAvailable||0)<1}>Add Days · {Number(shop?.referralDaysAvailable||0)} दिन</button><button className="btn ghost" onClick={redeemReferralDays} disabled={busy||Number(shop?.referralDaysAvailable||0)<30}>Redeem · ₹{Math.floor(Number(shop?.referralDaysAvailable||0)/30)*300}</button></div></div><div className="stats"><Stat label="Redeem के लिए भेजे दिन" value={Number(shop?.referralDaysRedeemed||0)}/><Stat label="Redeem की रकम" value={money((Number(shop?.referralDaysRedeemed||0)/30)*300)}/></div>{Array.isArray(shop?.referralRedemptionHistory)&&shop.referralRedemptionHistory.length>0&&<><h3>मेरे Redeem अनुरोध</h3><div className="bill-list">{shop.referralRedemptionHistory.slice().reverse().map(r=><div className="bill-row" key={r.requestId}><div><b>{money(r.amount)} · {r.days} दिन</b><small>Request ID: {r.requestId||"—"}</small><small>Shop ID / UID: {user.uid}</small><small>अनुरोध तारीख: {dateTimeText(r.requestedAt)}</small><small>स्थिति: {r.status==="PAID"?"SUCCESSFUL":"WAITING"}</small>{r.paidAt&&<small>Admin भुगतान तारीख: {dateTimeText(r.paidAt)}</small>}{r.paidByEmail&&<small>भुगतान दर्ज किया: {r.paidByEmail}</small>}</div><div className="bill-amount"><span className={"status "+(r.status==="PAID"?"APPROVED":"PENDING")}>{r.status==="PAID"?"SUCCESSFUL":"WAITING"}</span>{r.paidAt&&<small>भुगतान तारीख: {dateTimeText(r.paidAt)}</small>}</div></div>)}</div></>}{Array.isArray(shop?.referralDaysHistory)&&shop.referralDaysHistory.length>0&&<><h3>अवधि में जोड़े गए दिन</h3><div className="bill-list">{shop.referralDaysHistory.slice().reverse().map((h,i)=><div className="bill-row" key={i}><div><b>{h.days} दिन Add किए</b><small>{dateTimeText(h.addedAt)}</small></div><div className="bill-amount"><small>नई समाप्ति: {dateText(h.expiresAtAfter)}</small></div></div>)}</div></>}<button className="btn referral-share-btn" onClick={shareReferral} disabled={!shop?.referralId}>अपनी Referral ID WhatsApp पर भेजें</button><h3 style={{marginTop:24}}>मेरे Referral से रजिस्ट्रेशन</h3><div className="stats"><Stat label="कुल रजिस्ट्रेशन" value={myReferralRegistrations.length+((Array.isArray(shop?.referralHistory)?shop.referralHistory:[]).filter(h=>!myReferralRegistrations.some(x=>x.id===h.referredShopId)).length)}/><Stat label="PENDING" value={myReferralRegistrations.filter(x=>x.status==="PENDING").length}/><Stat label="LIVE" value={myReferralRegistrations.filter(x=>x.status==="APPROVED").length+((Array.isArray(shop?.referralHistory)?shop.referralHistory:[]).filter(h=>!myReferralRegistrations.some(x=>x.id===h.referredShopId)).length)}/></div>{myReferralRegistrations.length?<div className="bill-list">{myReferralRegistrations.map(r=><div className="bill-row" key={r.id}><div><b>{r.referredShopName||"नई दुकान"}</b><small>मालिक: {r.ownerName||"—"} · मोबाइल: {r.mobile||"—"}</small><small>Referral ID: {r.referredByCode||shop?.referralId||"—"} · Shop ID: {r.referredShopId||r.id}</small><small>रजिस्ट्रेशन: {dateTimeText(r.createdAt)}</small></div><div className="bill-amount"><span className={"status "+(r.status==="APPROVED"?"APPROVED":r.status==="PENDING"?"PENDING":"REJECTED")}>{r.status==="APPROVED"?"LIVE":r.status==="PENDING"?"PENDING":r.status||"—"}</span></div></div>)}</div>:<p className="muted">अभी नई Referral लिंक से कोई रजिस्ट्रेशन नहीं मिला।</p>}<h3 style={{marginTop:24}}>पुरानी मंज़ूर रेफरल हिस्ट्री</h3>{Array.isArray(shop?.referralHistory)&&shop.referralHistory.length?<div className="bill-list">{shop.referralHistory.slice().sort((a,b)=>new Date(b.approvedAt?.toDate?.()||b.approvedAt||0)-new Date(a.approvedAt?.toDate?.()||a.approvedAt||0)).map((r,i)=><div className="bill-row" key={r.referredShopId||i}><div><b>{r.referredShopName||"नई दुकान"}</b><small>मालिक: {r.referredOwnerName||"—"} · मोबाइल: {r.referredOwnerMobile||r.mobile||"मोबाइल उपलब्ध नहीं"} · मंज़ूरी: {dateTimeText(r.approvedAt)}</small></div><div className="bill-amount"><b>+{Number(r.rewardDays||30)} दिन</b></div></div>)}</div>:<p className="muted">अभी कोई मंज़ूर रेफरल नहीं है।</p>}</div>}

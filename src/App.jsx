@@ -148,7 +148,7 @@ function shareAdminSite(){
     if(value===null||value===undefined||value==="")return "—";
     if(typeof value==="boolean")return value?"हाँ":"नहीं";
     if(typeof value==="number")return Number.isFinite(value)?value.toLocaleString("en-IN"):"—";
-    if(typeof value==="string"&&/^\\d{4}-\\d{2}-\\d{2}T/.test(value)){const d=new Date(value);if(!Number.isNaN(d.getTime()))return d.toLocaleString("hi-IN");}
+    if(typeof value==="string"&&/^\d{4}-\\d{2}-\\d{2}T/.test(value)){const d=new Date(value);if(!Number.isNaN(d.getTime()))return d.toLocaleString("hi-IN");}
     if(typeof value==="object")return JSON.stringify(value,null,2);
     return String(value);
    };

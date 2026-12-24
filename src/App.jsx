@@ -552,7 +552,7 @@ function startEditBill(b){
   footer{text-align:center;margin-top:30px}
   ${thermalCss}
   @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-  </style></head><body><h2>${escapeHtml(shop?.shopName||"MY SHOP")}</h2>${thermal?`<p class="subtitle">${L.sale}</p>`:`<p>${L.sale}</p>`}${thermal?thermalMeta:normalMeta}${thermal?`<div class="items-title">${L.details}</div>`:""}${itemMarkup}${totals}<footer class="${thermal?"thanks":""}">${L.thanks}</footer><script>window.onload=()=>window.print()<\\/script></body></html>`);
+  </style></head><body><h2>${escapeHtml(shop?.shopName||"MY SHOP")}</h2>${thermal?`<p class="subtitle">${L.sale}</p>`:`<p>${L.sale}</p>`}${thermal?thermalMeta:normalMeta}${thermal?`<div class="items-title">${L.details}</div>`:""}${itemMarkup}${totals}<footer class="${thermal?"thanks":""}">${L.thanks}</footer><script>window.onload=()=>window.print()</script></body></html>`);
   w.document.close();
  }
  if(loading)return <main className="center"><div className="loader"/>लोड हो रहा है…</main>;

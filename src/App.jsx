@@ -189,7 +189,7 @@ function shareAdminSite(){
    ];
    for(const [name,title,columns] of sections){
     const records=clean.collections[name]||[];
-    tableSection(title,columns.map(([,label])=>label),records,record=>columns.map(([label,key])=>{
+    tableSection(title,columns.map(([label])=>label),records,record=>columns.map(([label,key])=>{
      const value=record[key];
      if(["amount","purchasePrice","salePrice"].includes(key))return moneyText(value);
      return displayValue(value);

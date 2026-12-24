@@ -541,7 +541,7 @@ function startEditBill(b){
   openWhatsAppApp(phone,textMessage);
  }
  function printBill(b,paper="normal"){
-  const items=Array.isArray(b.items)&&b.items.length?b.items:[{itemName:b.itemName||"सामान",qty:b.qty||1,price:b.price||0,amount:Number(b.qty||1)*Number(b.price||0)}];
+  const items=Array.isArray(b.items)&&b.items.length?b.items:[{itemName:b.itemName||"Product",qty:b.qty||1,price:b.price||0,amount:Number(b.qty||1)*Number(b.price||0)}];
   const thermal=paper==="58";
   const w=window.open("","_blank",thermal?"width=380,height=700":"width=800,height=700");
   if(!w){setError("Print विंडो खोलने की अनुमति दें।");return;}
@@ -599,7 +599,7 @@ function startEditBill(b){
 ["What does Redeem mean in My Referral?","Redeem lets you submit an eligible referral reward redemption request. The available amount and request status are shown in My Referral."],
 ["How do I recharge my MY SHOP membership?","Tap Recharge and contact Admin on WhatsApp. Admin will guide you and update your membership period after confirming the payment."],
 ["Why is my shop not LIVE yet?","New registrations need Admin approval. If your registration is pending, contact Admin on WhatsApp and wait for approval."],
-["How do I change the language?","Use the हिन्दी / English language control in the top area to switch the app language."],
+["Which language does MY SHOP support?","MY SHOP currently uses English throughout the app."],
 ["How do I install MY SHOP on my mobile?","Use the APP INSTALL option at the bottom of the site and follow the browser's Add to Home Screen / Install instructions if available."],
 ["How do I log out?","Tap Logout in the top navigation. You can sign in again with your Google account."]
 ]:[

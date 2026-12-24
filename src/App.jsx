@@ -48,7 +48,7 @@ async function compressAdvertisementImage(file){
 }
 
 export default function App(){
- const [language,setLanguage]=useState(()=>localStorage.getItem("myShopLanguage")==="en"?"en":"hi"),[helpQuestion,setHelpQuestion]=useState(-1);const t=(hi,en)=>language==="en"?en:hi;
+ const language="en";const [helpQuestion,setHelpQuestion]=useState(-1);const t=(hi,en)=>en;
  useEffect(()=>observeLanguage(document.getElementById("root")||document.querySelector(".app"),language),[language]);
  const [user,setUser]=useState(null),[shop,setShop]=useState(null),[shops,setShops]=useState([]),[bills,setBills]=useState([]),[products,setProducts]=useState([]),[stockMovements,setStockMovements]=useState([]),[expenses,setExpenses]=useState([]),[tab,setTab]=useState("home"),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[shopLoadFailed,setShopLoadFailed]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[whatsAppDraft,setWhatsAppDraft]=useState(null),[whatsAppPhone,setWhatsAppPhone]=useState("");
  const [form,setForm]=useState({shopName:"",ownerName:"",mobile:"",whatsapp:"",shopType:"किराना",serviceName:"",serviceItems:[{name:"",amount:"",costAmount:""}],address:"",city:"",state:""});
@@ -495,30 +495,45 @@ function startEditBill(b){
  async function editProduct(p){const name=window.prompt("सामान का नाम",p.name||"");if(name===null)return;const purchaseRaw=window.prompt("खरीद कीमत (₹)",String(p.purchasePrice||0));if(purchaseRaw===null)return;const purchasePrice=Number(purchaseRaw);const saleRaw=window.prompt("बिक्री कीमत "+(unitInfo(p).rate)+" (₹)",String(p.salePrice||0));if(saleRaw===null)return;const salePrice=Number(saleRaw);if(!name.trim()||![purchasePrice,salePrice].every(Number.isFinite)||purchasePrice<0||salePrice<0){setError("सामान की जानकारी सही भरें।");return;}try{await updateDoc(doc(db,"shops",user.uid,"products",p.id),{name:name.trim(),purchasePrice,salePrice,updatedAt:serverTimestamp()});setNotice("सामान अपडेट हो गया।");}catch(e){setError(e.message);}}
  async function removeProduct(p){try{if(Number(p.stock||0)>0){setError("इस सामान का स्टॉक पहले 0 करें। स्टॉक बचा होने पर सामान Delete नहीं किया जा सकता।");return;}const latestBills=await getDocs(collection(db,"shops",user.uid,"bills"));const usedInBills=latestBills.docs.some(snap=>{const b=snap.data();return b.productId===p.id||(Array.isArray(b.items)&&b.items.some(item=>item.productId===p.id));});if(usedInBills){setError("यह सामान पुराने बिलों में इस्तेमाल हुआ है। पुराने बिल और ग्राहक का हिसाब सुरक्षित रखने के लिए इसे Delete नहीं किया जा सकता। स्टॉक 0 करके इसे इस्तेमाल बंद कर सकते हैं।");return;}if(!window.confirm(p.name+" को स्टॉक सूची से हटाना चाहते हैं?"))return;await deleteDoc(doc(db,"shops",user.uid,"products",p.id));setNotice("सामान हटाया गया।");}catch(e){setError("बिल जाँच पूरी नहीं हो सकी, इसलिए सामान Delete नहीं किया गया। इंटरनेट/Firebase कनेक्शन जाँचें। ("+e.message+")");}}
  async function collectPayment(b){const raw=window.prompt("इस बिल में ग्राहक से कितनी राशि प्राप्त हुई? (₹)");if(raw===null)return;const amount=Number(raw);if(!Number.isFinite(amount)||amount<=0){setError("कृपया सही भुगतान राशि लिखें।");return;}setBusy(true);setError("");try{const ref=doc(db,"shops",user.uid,"bills",b.id);await runTransaction(db,async tx=>{const snap=await tx.get(ref);if(!snap.exists())throw new Error("बिल नहीं मिला।");const data=snap.data(),paid=Number(data.paid||0),due=Math.max(0,Number(data.total||0)-paid);if(amount>due)throw new Error("भुगतान बाकी राशि से अधिक नहीं हो सकता।");const paymentHistory=Array.isArray(data.paymentHistory)?data.paymentHistory:[];tx.update(ref,{paid:paid+amount,due:Math.max(0,due-amount),paymentHistory:[...paymentHistory,{amount,paidAt:new Date(),recordedBy:user.uid}],updatedAt:serverTimestamp()});});}catch(e){setError(e.message);}finally{setBusy(false);}}
+ function latinText(value){
+  const input=String(value??"");
+  const consonants={"क":"k","ख":"kh","ग":"g","घ":"gh","ङ":"ng","च":"ch","छ":"chh","ज":"j","झ":"jh","ञ":"ny","ट":"t","ठ":"th","ड":"d","ढ":"dh","ण":"n","त":"t","थ":"th","द":"d","ध":"dh","न":"n","प":"p","फ":"ph","ब":"b","भ":"bh","म":"m","य":"y","र":"r","ल":"l","व":"v","श":"sh","ष":"sh","स":"s","ह":"h","क़":"q","ख़":"kh","ग़":"gh","ज़":"z","ड़":"r","ढ़":"rh","फ़":"f"};
+  const vowels={"अ":"a","आ":"aa","इ":"i","ई":"ee","उ":"u","ऊ":"oo","ऋ":"ri","ए":"e","ऐ":"ai","ओ":"o","औ":"au"};
+  const signs={"ा":"aa","ि":"i","ी":"ee","ु":"u","ू":"oo","ृ":"ri","े":"e","ै":"ai","ो":"o","ौ":"au","ं":"n","ँ":"n","ः":"h","़":"","्":""};
+  let out="";
+  for(let i=0;i<input.length;i++){
+   const ch=input[i],next=input[i+1];
+   if(consonants[ch]){out+=consonants[ch];if(next!=="्"&&!Object.keys(signs).slice(0,10).includes(next))out+="a";}
+   else if(vowels[ch])out+=vowels[ch];
+   else if(Object.prototype.hasOwnProperty.call(signs,ch))out+=signs[ch];
+   else if(ch==="।"||ch==="॥")out+=" ";
+   else out+=ch;
+  }
+  return out.replace(/\\s+/g," ").trim();
+ }
  function billText(b){
-  const items=Array.isArray(b.items)&&b.items.length?b.items:[{itemName:b.itemName||"सामान",qty:b.qty||1,price:b.price||0,amount:Number(b.qty||1)*Number(b.price||0)}];
-  const rows=items.map((x,i)=>
-    (i+1)+". "+String(x.itemName||"सामान")+"\n"+
-    "   मात्रा: "+x.qty+" "+(x.billUnit||(x.unit==="kg"?"ग्राम":x.unit==="service"?"बार":"पीस"))+"\n"+
-    "   रेट: "+money(x.price)+" /"+(x.unit==="service"?"बार":UNIT_CONFIG[x.unit]?.stock||"पीस")+"\n"+
-    "   इस सामान का कुल: "+money(x.amount??(Number(x.qty||0)*Number(x.price||0)))
+  const rows=(Array.isArray(b.items)?b.items:[]).map((x,i)=>
+   (i+1)+". "+latinText(x.itemName||"Product")+"\n"+
+   "   Quantity: "+x.qty+" "+(x.billUnit||(x.unit==="kg"?"g":x.unit==="service"?"Times":"Pc"))+"\n"+
+   "   Rate: "+money(x.price)+" /"+(x.unit==="service"?"Time":UNIT_CONFIG[x.unit]?.stock||"Pc")+"\n"+
+   "   Item Total: "+money(x.amount??(Number(x.qty||0)*Number(x.price||0)))
   ).join("\n\n");
-  return "*"+(shop?.shopName||"MY SHOP")+"*\n"+
-    "*बिक्री बिल*\n"+
-    "बिल नं.: "+(b.billNo||"—")+"\n"+
-    "दिनांक: "+dateText(b.createdAt)+"\n"+
-    "ग्राहक: "+(b.customerName||"—")+"\n"+
-    "WhatsApp: "+(b.customerMobile||"—")+"\n\n"+
-    "*सामान का विवरण*\n"+
-    rows+"\n\n"+
-    "--------------------\n"+
-    "कुल: "+money(Number(b.total||0)+Number(b.discount||0))+"\n"+
-    "छूट: "+money(b.discount)+"\n"+
-    "*देय रकम: "+money(b.total)+"*\n"+
-    "जमा: "+money(b.paid)+"\n"+
-    "*बाकी: "+money(billDue(b))+"*\n\n"+
-    "धन्यवाद! फिर आइए।";
-}
+  return "*"+latinText(shop?.shopName||"MY SHOP")+"*\n"+
+   "*SALES INVOICE*\n"+
+   "Bill No.: "+(b.billNo||"—")+"\n"+
+   "Date: "+dateText(b.createdAt)+"\n"+
+   "Customer: "+latinText(b.customerName||"—")+"\n"+
+   "WhatsApp: "+(b.customerMobile||"—")+"\n\n"+
+   "*ITEM DETAILS*\n"+
+   rows+"\n\n"+
+   "--------------------\n"+
+   "Subtotal: "+money(Number(b.total||0)+Number(b.discount||0))+"\n"+
+   "Discount: "+money(b.discount)+"\n"+
+   "*Amount Due: "+money(b.total)+"*\n"+
+   "Paid: "+money(b.paid)+"\n"+
+   "*Balance Due: "+money(billDue(b))+"*\n\n"+
+   "Thank you! Please visit again.";
+ }
  function shareBill(b){
   const phone=normalizePhone(b.customerMobile);
   if(!phone){setError("इस बिल में ग्राहक का WhatsApp नंबर सही नहीं है। बिल में दर्ज नंबर जाँचें।");return;}
@@ -549,7 +564,7 @@ function startEditBill(b){
   w.document.close();
  }
  if(loading)return <main className="center"><div className="loader"/>लोड हो रहा है…</main>;
- return <div className="app"><header><div className="brand"><div className="logo">MS</div><div><b>MY SHOP</b><small>{t("दुकान का बिल और हिसाब-किताब","Shop Billing & Accounts")}</small></div></div><div className="header-actions"><button className="btn ghost" onClick={()=>setTab("help")}>{t("Help / सहायता","Help")}</button><select className="language-select" aria-label="Language" value={language} onChange={e=>{setLanguage(e.target.value);localStorage.setItem("myShopLanguage",e.target.value);}}><option value="hi">हिन्दी</option><option value="en">English</option></select>{user&&isAdmin&&<button className="btn ghost" onClick={shareAdminSite}>शेयर</button>}{user&&!isAdmin&&shopStatus(shop)==="APPROVED"&&<button className="btn ghost" onClick={shareSite}>शेयर</button>}{user&&<button className="btn ghost" onClick={()=>signOut(auth)}>{t("Logout","Logout")}</button>}</div></header><main>
+ return <div className="app"><header><div className="brand"><div className="logo">MS</div><div><b>MY SHOP</b><small>{t("दुकान का बिल और हिसाब-किताब","Shop Billing & Accounts")}</small></div></div><div className="header-actions"><button className="btn ghost" onClick={()=>setTab("help")}>{t("Help / सहायता","Help")}</button>{user&&isAdmin&&<button className="btn ghost" onClick={shareAdminSite}>शेयर</button>}{user&&!isAdmin&&shopStatus(shop)==="APPROVED"&&<button className="btn ghost" onClick={shareSite}>शेयर</button>}{user&&<button className="btn ghost" onClick={()=>signOut(auth)}>{t("Logout","Logout")}</button>}</div></header><main>
  {user&&((isAdmin&&adminSection!=="overview")||(!isAdmin&&shop?.status==="APPROVED"&&tab!=="home"))&&<BackButton onClick={()=>isAdmin?setAdminSection("overview"):setTab("home")}/>}
  {error&&!error.includes("का स्टॉक कम है")&&<div className="alert error">{error}</div>}{error&&error.includes("का स्टॉक कम है")&&<div className="stock-error-overlay" role="alertdialog" aria-modal="true" aria-label="स्टॉक कम है"><div className="stock-error-popup"><div className="stock-error-icon">!</div><h2>स्टॉक कम है</h2><p>{error}</p><button type="button" className="btn primary" onClick={()=>setError("")}>ठीक है</button></div></div>}{notice&&notice!=="पुराने बिल का भुगतान सेव हो गया।"&&!(shop?.status==="APPROVED"&&notice.startsWith("रजिस्ट्रेशन सफल"))&&<div className="alert success">{notice}</div>}
  {!user?<section className="welcome card"><span className="eyebrow">SHOP MANAGEMENT</span><h1>आपकी दुकान का पूरा हिसाब, एक जगह</h1><p>बिल बनाएं, ग्राहक का बकाया देखें और बिक्री का रिकॉर्ड रखें।</p><button className="btn primary large" disabled={busy} onClick={login}>Google से Login करें</button><small>सिर्फ Google Login उपलब्ध है।</small></section>:

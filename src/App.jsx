@@ -129,7 +129,6 @@ function shareAdminSite(){
     const snap=await getDocs(collection(db,"shops",user.uid,name));
     collections[name]=snap.docs.map(d=>({id:d.id,...d.data()}));
    }
-   const backup={shop:{id:user.uid,...shop},collections};
    const serialise=value=>{
     if(value&&typeof value.toDate==="function")return value.toDate().toISOString();
     if(value instanceof Date)return value.toISOString();
@@ -137,25 +136,72 @@ function shareAdminSite(){
     if(value&&typeof value==="object"){const out={};for(const [key,item] of Object.entries(value))out[key]=serialise(item);return out;}
     return value;
    };
-   const clean=serialise(backup);
-   const printable=value=>value!==null&&typeof value==="object"?JSON.stringify(value,null,2):String(value??"");
-   const lines=["MY SHOP - SHOP DATA BACKUP","Generated: "+new Date().toLocaleString("en-IN"),"","========================================","SHOP PROFILE","========================================"];
-   for(const [key,value] of Object.entries(clean.shop))lines.push(key+" : "+printable(value));
-   const titles={bills:"ALL BILLS",products:"PRODUCTS / CURRENT STOCK",stockMovements:"STOCK HISTORY",expenses:"SHOP EXPENSES",customers:"CUSTOMERS",counters:"BILL NUMBER COUNTER"};
-   for(const name of names){
-    lines.push("","========================================",titles[name],"========================================");
+   const clean=serialise({shop:{...shop},collections});
+   const labels={shopName:"दुकान का नाम",ownerName:"मालिक का नाम",ownerEmail:"ईमेल",mobile:"मोबाइल",whatsapp:"WhatsApp",shopType:"दुकान का प्रकार",serviceName:"सर्विस",address:"पता",city:"शहर",state:"राज्य",status:"स्थिति",referralId:"Referral ID",createdAt:"रजिस्ट्रेशन तारीख",approvedAt:"मंजूरी तारीख",expiresAt:"LIVE समाप्ति",name:"नाम",amount:"रकम",title:"खर्च का नाम",category:"श्रेणी",date:"तारीख",note:"नोट",productName:"सामान",oldStock:"पुराना स्टॉक",newStock:"नया स्टॉक",delta:"बदलाव",reason:"कारण",stock:"मौजूदा स्टॉक",purchasePrice:"खरीद दर",salePrice:"बिक्री दर",unit:"इकाई",customerName:"ग्राहक",customerMobile:"ग्राहक मोबाइल",billNo:"बिल नंबर",qty:"मात्रा",price:"दर",total:"कुल बिल",discount:"छूट",paid:"जमा",due:"बाकी",lastNumber:"आखिरी बिल नंबर",lastBillAt:"आखिरी बिल तारीख",updatedAt:"अपडेट तारीख",createdAt:"तारीख"};
+   const valueText=value=>{
+    if(value===null||value===undefined||value==="")return "—";
+    if(typeof value==="boolean")return value?"हाँ":"नहीं";
+    if(typeof value==="object")return JSON.stringify(value);
+    return String(value);
+   };
+   const lines=["MY SHOP  |  दुकान का बैकअप","बैकअप तारीख: "+new Date().toLocaleString("hi-IN"),"=".repeat(72),"","दुकान की जानकारी","-".repeat(72)];
+   for(const [key,value] of Object.entries(clean.shop)){
+    if(["id","ownerUid","referrerUid"].includes(key))continue;
+    if(key==="serviceItems"&&Array.isArray(value)){lines.push("सेवाएँ: "+value.map(x=>x.name+" (₹"+x.amount+")").join(", "));continue;}
+    lines.push((labels[key]||key)+" : "+valueText(value));
+   }
+   const section=(title)=>lines.push("","=".repeat(72),title,"=".repeat(72));
+   section("सभी बिल");
+   const bills=clean.collections.bills||[];
+   if(!bills.length)lines.push("अभी कोई बिल नहीं है।");
+   bills.forEach((b,index)=>{
+    lines.push("","बिल "+(b.billNo||String(index+1).padStart(4,"0"))+"    तारीख: "+(b.createdAt?new Date(b.createdAt).toLocaleString("hi-IN"):"—"));
+    lines.push("ग्राहक: "+(b.customerName||"—")+"    मोबाइल: "+(b.customerMobile||"—"));
+    lines.push("-".repeat(72));
+    lines.push("#".padEnd(4)+"सामान".padEnd(27)+"मात्रा".padStart(9)+"दर".padStart(14)+"रकम".padStart(14));
+    lines.push("-".repeat(72));
+    (Array.isArray(b.items)?b.items:[]).forEach((item,n)=>{
+     const name=String(item.itemName||item.name||"सामान");
+     const qty=String(item.qty??"—")+" "+String(item.billUnit||item.unit||"");
+     const rate=Number(item.price||0);
+     const amount=Number(item.amount??rate*Number(item.qty||0));
+     const chunks=name.match(/.{1,25}/gu)||[name];
+     lines.push(String(n+1).padEnd(4)+chunks[0].padEnd(27)+qty.slice(0,9).padStart(9)+("₹"+rate.toLocaleString("en-IN")).padStart(14)+("₹"+amount.toLocaleString("en-IN")).padStart(14));
+     chunks.slice(1).forEach(chunk=>lines.push("    "+chunk));
+    });
+    lines.push("-".repeat(72));
+    lines.push("छूट: ₹"+Number(b.discount||0).toLocaleString("en-IN"));
+    lines.push("कुल बिल: ₹"+Number(b.total||0).toLocaleString("en-IN"));
+    lines.push("जमा: ₹"+Number(b.paid||0).toLocaleString("en-IN")+"     बाकी: ₹"+Math.max(0,Number(b.total||0)-Number(b.paid||0)).toLocaleString("en-IN"));
+    if(Array.isArray(b.paymentHistory)&&b.paymentHistory.length){
+     lines.push("भुगतान हिस्ट्री:");
+     b.paymentHistory.forEach(p=>lines.push("  ₹"+Number(p.amount||0).toLocaleString("en-IN")+"  |  "+(p.paidAt?new Date(p.paidAt).toLocaleString("hi-IN"):"तारीख उपलब्ध नहीं")));
+    }
+    lines.push("-".repeat(72));
+   });
+   const sections=[
+    ["products","सामान और मौजूदा स्टॉक",["name","stock","unit","purchasePrice","salePrice","createdAt","updatedAt"]],
+    ["stockMovements","स्टॉक हिस्ट्री",["productName","reason","oldStock","newStock","delta","unit","billNo","createdAt"]],
+    ["expenses","दुकान के खर्च",["title","category","amount","date","note"]],
+    ["customers","ग्राहक सूची",["name","mobile","lastBillAt","updatedAt"]],
+    ["counters","बिल नंबर काउंटर",["lastNumber","updatedAt"]]
+   ];
+   for(const [name,title,fields] of sections){
+    section(title);
     const records=clean.collections[name]||[];
-    if(!records.length){lines.push("No records");continue;}
+    if(!records.length){lines.push("कोई रिकॉर्ड नहीं है।");continue;}
     records.forEach((record,index)=>{
-     lines.push("","--- Record "+(index+1)+" ---");
-     for(const [key,value] of Object.entries(record))lines.push(key+" : "+printable(value));
+     lines.push("रिकॉर्ड "+(index+1));
+     fields.forEach(key=>{if(record[key]!==undefined)lines.push((labels[key]||key)+" : "+valueText(record[key]));});
+     lines.push("-".repeat(72));
     });
    }
+   lines.push("","बैकअप समाप्त","यह TXT फाइल Notepad में पढ़ने के लिए है।");
    const blob=new Blob(["\\uFEFF"+lines.join("\\r\\n")],{type:"text/plain;charset=utf-8"});
    const url=URL.createObjectURL(blob),a=document.createElement("a");
    a.href=url;a.download="my-shop-backup-"+localDateKey(new Date())+".txt";
    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
-   setNotice("टेक्स्ट बैकअप डाउनलोड हो गया। इसे Notepad या किसी भी Text Editor में खोल सकते हैं।");
+   setNotice("साफ़-सुथरा Notepad बैकअप डाउनलोड हो गया।");
   }catch(e){setError("बैकअप पूरा नहीं हुआ: "+e.message);}
   finally{setBusy(false);}
  }

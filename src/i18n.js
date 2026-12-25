@@ -547,6 +547,24 @@ Object.assign(HI_EN, {
   "आपका दुकान हिसाब-किताब":"Your Shop Billing & Accounts"
 });
 
+
+Object.assign(HI_EN, {
+  "सभी दुकानों और रजिस्ट्रेशन का नियंत्रण":"Manage All Shops & Registrations",
+  "दुकानें":"Shops",
+  "कुल दुकानें":"Total Shops",
+  "मंज़ूरी बाकी":"Pending Approval",
+  "LIVE दुकानें":"LIVE Shops",
+  "बंद दुकानें":"Suspended Shops",
+  "पूरी सूची देखें":"View Full List",
+  "Referral रिपोर्ट":"Referral Report",
+  "Referral रिकॉर्ड":"Referral Records",
+  "दुकान प्रबंधन":"Shop Management",
+  "भुगतान / सदस्यता":"Payments / Subscription",
+  "मोबाइल ऐप":"Mobile App",
+  "दुकान का बिल और हिसाब-किताब":"Shop Billing & Accounts",
+  "आपका दुकान हिसाब-किताब":"Your Shop Billing & Accounts"
+});
+
 const EN_HI = Object.fromEntries(Object.entries(HI_EN).map(([hi,en]) => [en, hi]));
 const translateText = (value, language) => {
   const trimmed = value.trim();
@@ -580,9 +598,14 @@ export function applyLanguage(root, language) {
 export function observeLanguage(root, getLanguage) {
   if (!root) return () => {};
   const readLanguage = typeof getLanguage === "function" ? getLanguage : () => getLanguage;
-  const observer = new MutationObserver(() => applyLanguage(root, readLanguage()));
-  observer.observe(root, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:["placeholder","aria-label","title","alt"]});
-  applyLanguage(root, getLanguage());
+  const observe = () => observer.observe(root, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:["placeholder","aria-label","title","alt"]});
+  const observer = new MutationObserver(() => {
+    observer.disconnect();
+    applyLanguage(root, readLanguage());
+    observe();
+  });
+  observe();
+  applyLanguage(root, readLanguage());
   return () => observer.disconnect();
 }
 

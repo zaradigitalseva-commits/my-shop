@@ -1,9 +1,9 @@
 {
   "id": "/",
-  "name": "MY SHOP — दुकान का हिसाब-किताब",
+  "name": "MY SHOP — Shop Billing & Accounts",
   "short_name": "MY SHOP",
-  "description": "दुकान का बिल, स्टॉक और हिसाब-किताब एक ही जगह।",
-  "lang": "hi-IN",
+  "description": "Shop billing, stock, and accounts in one place.",
+  "lang": "en-IN",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -3,7 +3,7 @@ import {signInWithPopup,signOut,onAuthStateChanged} from "firebase/auth";
 import {collection,doc,getDoc,getDocs,onSnapshot,orderBy,query,serverTimestamp,setDoc,addDoc,updateDoc,runTransaction,deleteDoc} from "firebase/firestore";
 import {auth,db,googleProvider} from "./firebase";
 import BackButton from "./BackButton.jsx";
-import {observeLanguage} from "./i18n.js";
+import {observeLanguage,translateEnglish} from "./i18n.js";
 const ADMIN="zaradigitalseva@gmail.com";
 const APP_URL="https://my-shop-seven-bay.vercel.app";
 const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(Number(n||0));
@@ -49,7 +49,15 @@ async function compressAdvertisementImage(file){
 
 export default function App(){
  const language="en";const [helpQuestion,setHelpQuestion]=useState(-1);const t=(hi,en)=>en;
- useEffect(()=>observeLanguage(document.getElementById("root")||document.querySelector(".app"),language),[language]);
+ useEffect(()=>{
+  const root=document.getElementById("root")||document.querySelector(".app");
+  const stopObserving=observeLanguage(root,language);
+  const originalAlert=window.alert,originalConfirm=window.confirm,originalPrompt=window.prompt;
+  window.alert=(message)=>originalAlert.call(window,translateEnglish(message));
+  window.confirm=(message)=>originalConfirm.call(window,translateEnglish(message));
+  window.prompt=(message,defaultValue)=>originalPrompt.call(window,translateEnglish(message),defaultValue);
+  return ()=>{stopObserving();window.alert=originalAlert;window.confirm=originalConfirm;window.prompt=originalPrompt;};
+},[language]);
  const [user,setUser]=useState(null),[shop,setShop]=useState(null),[shops,setShops]=useState([]),[bills,setBills]=useState([]),[products,setProducts]=useState([]),[stockMovements,setStockMovements]=useState([]),[expenses,setExpenses]=useState([]),[tab,setTab]=useState("home"),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[shopLoadFailed,setShopLoadFailed]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[whatsAppDraft,setWhatsAppDraft]=useState(null),[whatsAppPhone,setWhatsAppPhone]=useState("");
  const [form,setForm]=useState({shopName:"",ownerName:"",mobile:"",whatsapp:"",shopType:"किराना",serviceName:"",serviceItems:[{name:"",amount:"",costAmount:""}],address:"",city:"",state:""});
  const [adminSearch,setAdminSearch]=useState(""),[adminFilter,setAdminFilter]=useState("ALL"),[adminDaysByShop,setAdminDaysByShop]=useState({});
@@ -547,8 +555,8 @@ function startEditBill(b){
   const w=window.open("","_blank",thermal?"width=380,height=700":"width=800,height=700");
   if(!w){setError("Print विंडो खोलने की अनुमति दें।");return;}
   const itemMarkup=thermal
-    ? items.map((x,i)=>`<section class="item"><div class="item-name">${i+1}. ${escapeHtml(x.itemName||"सामान")}</div><div class="item-line"><span>${escapeHtml(x.qty)} ${escapeHtml(x.billUnit||(x.unit==="kg"?"Gram":"Piece"))} × ${money(x.price)}</span><b>${money(x.amount??(Number(x.qty||0)*Number(x.price||0)))}</b></div></section>`).join("")
-    : `<table><thead><tr><th>No.</th><th>Product / Service</th><th>Quantity</th><th>Rate (₹)</th><th>Total (₹)</th></tr></thead><tbody>${items.map((x,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(x.itemName)}</td><td>${escapeHtml(`${x.qty} ${x.billUnit||(x.unit==="kg"?"ग्राम":"पीस")}`)}</td><td>${money(x.price)}${(" /"+(x.unit==="service"?"Time":UNIT_CONFIG[x.unit]?.stock||"Piece"))}</td><td>${money(x.amount??(Number(x.qty||0)*Number(x.price||0)))}</td></tr>`).join("")}</tbody></table>`;
+    ? items.map((x,i)=>`<section class="item"><div class="item-name">${i+1}. ${escapeHtml(x.itemName||"Product")}</div><div class="item-line"><span>${escapeHtml(x.qty)} ${escapeHtml(x.billUnit||(x.unit==="kg"?"Gram":"Piece"))} × ${money(x.price)}</span><b>${money(x.amount??(Number(x.qty||0)*Number(x.price||0)))}</b></div></section>`).join("")
+    : `<table><thead><tr><th>No.</th><th>Product / Service</th><th>Quantity</th><th>Rate (₹)</th><th>Total (₹)</th></tr></thead><tbody>${items.map((x,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(x.itemName||"Product")}</td><td>${escapeHtml(`${x.qty} ${x.billUnit||(x.unit==="kg"?"Gram":"Piece")}`)}</td><td>${money(x.price)}${(" /"+(x.unit==="service"?"Time":UNIT_CONFIG[x.unit]?.stock||"Piece"))}</td><td>${money(x.amount??(Number(x.qty||0)*Number(x.price||0)))}</td></tr>`).join("")}</tbody></table>`;
   const totals=`<div class="totals"><div><span>Subtotal</span><b>${money(Number(b.total||0)+Number(b.discount||0))}</b></div><div><span>Discount</span><span>${money(b.discount)}</span></div><div><b>Amount Due</b><b>${money(b.total)}</b></div><div><span>Paid</span><span>${money(b.paid)}</span></div><div class="due"><b>Balance Due</b><b>${money(billDue(b))}</b></div></div>`;
   const thermalMeta=`<div class="meta"><div>Bill No.: ${escapeHtml(b.billNo||"—")}</div><div>Date: ${escapeHtml(dateText(b.createdAt))}</div></div><div class="customer">Customer: ${escapeHtml(b.customerName||"—")}<br>Mobile: ${escapeHtml(b.customerMobile||"—")}</div>`;
   const normalMeta=`<div class="meta"><span>Bill No.: ${escapeHtml(b.billNo||"—")}</span><span>Date: ${escapeHtml(dateText(b.createdAt))}</span></div><p style="text-align:left">Customer: ${escapeHtml(b.customerName||"—")} | Mobile: ${escapeHtml(b.customerMobile||"—")}</p>`;

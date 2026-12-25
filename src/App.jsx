@@ -656,9 +656,9 @@ function printBill(b,paper="normal"){
   if(paper==="pdf"){downloadBillPdf(b);return;}
   if(paper==="settings"){
     const current=localStorage.getItem("myShopPrinterWidth")||"50.8";
-    const choice=window.prompt("Printer paper size:\\n1 = 2-inch thermal (50.8mm)\\n2 = 3-inch thermal (76.2mm)\\n3 = A4\\n4 = Custom width in mm\\n\\nEnter 1, 2, 3 or 4:",current==="50.8"?"1":current==="76.2"?"2":current==="A4"?"3":"4");
+    const choice=window.prompt("Printer paper size:\\n1 = 2-inch thermal (50.8mm)\\n2 = 3-inch thermal (80mm)\\n3 = A4\\n4 = Custom width in mm\\n\\nEnter 1, 2, 3 or 4:",current==="50.8"?"1":current==="76.2"?"2":current==="A4"?"3":"4");
     if(choice===null)return;
-    let width=choice==="1"?"50.8":choice==="2"?"76.2":choice==="3"?"A4":null;
+    let width=choice==="1"?"50.8":choice==="2"?"80":choice==="3"?"A4":null;
     if(choice==="4")width=window.prompt("Enter printer paper width in millimetres (for example 58):",current==="A4"?"58":current);
     if(!width||!(width==="A4"||(Number(width)>=30&&Number(width)<=300))){window.alert("Please enter a valid paper width.");return;}
     localStorage.setItem("myShopPrinterWidth",width);

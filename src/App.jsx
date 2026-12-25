@@ -7,18 +7,18 @@ import {observeLanguage} from "./i18n.js";
 const ADMIN="zaradigitalseva@gmail.com";
 const APP_URL="https://my-shop-seven-bay.vercel.app";
 const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(Number(n||0));
-const UNIT_CONFIG={piece:{name:"पीस (Piece)",stock:"पीस",bill:"पीस",rate:"प्रति पीस",factor:1},kg:{name:"किलो (KG)",stock:"किलो",bill:"ग्राम",rate:"प्रति किलो",factor:0.001},liter:{name:"लीटर (Litre)",stock:"लीटर",bill:"मिलीलीटर",rate:"प्रति लीटर",factor:0.001},meter:{name:"मीटर (Meter)",stock:"मीटर",bill:"सेंटीमीटर",rate:"प्रति मीटर",factor:0.01},feet:{name:"फीट (Feet)",stock:"फीट",bill:"फीट",rate:"प्रति फीट",factor:1},inch:{name:"इंच (Inch)",stock:"इंच",bill:"इंच",rate:"प्रति इंच",factor:1},dozen:{name:"दर्जन (Dozen)",stock:"दर्जन",bill:"पीस",rate:"प्रति दर्जन",factor:1/12},packet:{name:"पैकेट (Packet)",stock:"पैकेट",bill:"पैकेट",rate:"प्रति पैकेट",factor:1},box:{name:"बॉक्स (Box)",stock:"बॉक्स",bill:"बॉक्स",rate:"प्रति बॉक्स",factor:1}};
+const UNIT_CONFIG={piece:{name:"Piece",stock:"Piece",bill:"Piece",rate:"per Piece",factor:1},kg:{name:"Kilogram (KG)",stock:"Kilogram",bill:"Gram",rate:"per Kilogram",factor:0.001},liter:{name:"Litre",stock:"Litre",bill:"Millilitre",rate:"per Litre",factor:0.001},meter:{name:"Meter",stock:"Meter",bill:"Centimetre",rate:"per Meter",factor:0.01},feet:{name:"Feet",stock:"Feet",bill:"Feet",rate:"per Foot",factor:1},inch:{name:"Inch",stock:"Inch",bill:"Inch",rate:"per Inch",factor:1},dozen:{name:"Dozen",stock:"Dozen",bill:"Piece",rate:"per Dozen",factor:1/12},packet:{name:"Packet",stock:"Packet",bill:"Packet",rate:"per Packet",factor:1},box:{name:"Box",stock:"Box",bill:"Box",rate:"per Box",factor:1}};
 const productUnit=p=>UNIT_CONFIG[p?.unit]?p.unit:"piece";
 const unitInfo=p=>UNIT_CONFIG[productUnit(p)];
-const qtyOptions=p=>{const u=productUnit(p);const map={piece:[["piece","पीस",1]],kg:[["kg","किलो",1],["gram","ग्राम",0.001]],liter:[["liter","लीटर",1],["ml","मिलीलीटर",0.001]],meter:[["meter","मीटर",1],["cm","सेंटीमीटर",0.01]],feet:[["feet","फीट",1],["inch","इंच",1/12]],inch:[["inch","इंच",1]],dozen:[["dozen","दर्जन",1],["piece","पीस",1/12]],packet:[["packet","पैकेट",1]],box:[["box","बॉक्स",1]]};return (map[u]||map.piece).map(([value,label,factor])=>({value,label,factor}));};
+const qtyOptions=p=>{const u=productUnit(p);const map={piece:[["piece","Piece",1]],kg:[["kg","Kilogram",1],["gram","Gram",0.001]],liter:[["liter","Litre",1],["ml","Millilitre",0.001]],meter:[["meter","Meter",1],["cm","Centimetre",0.01]],feet:[["feet","Feet",1],["inch","Inch",1/12]],inch:[["inch","Inch",1]],dozen:[["dozen","Dozen",1],["piece","Piece",1/12]],packet:[["packet","Packet",1]],box:[["box","Box",1]]};return (map[u]||map.piece).map(([value,label,factor])=>({value,label,factor}));};
 const defaultQtyUnit=p=>qtyOptions(p).slice(-1)[0].value;
 const qtyFactor=(p,unit)=>qtyOptions(p).find(x=>x.value===unit)?.factor??unitInfo(p).factor;
 const qtyBase=(p,qty,unit)=>Number(qty||0)*(unit?qtyFactor(p,unit):unitInfo(p).factor);
 const rateLabel=p=>"₹/"+unitInfo(p).rate.replace("प्रति ","");
 const billQtyLabel=(p,unit)=>qtyOptions(p).find(x=>x.value===unit)?.label||unitInfo(p).bill;
 const stockLabel=p=>unitInfo(p).stock;
-const dateText=v=>{const d=v?.toDate?v.toDate():v instanceof Date?v:null;return d&&!Number.isNaN(d.getTime())?d.toLocaleDateString("hi-IN"):"—";};
-const dateTimeText=v=>{const d=v?.toDate?v.toDate():v instanceof Date?v:null;return d&&!Number.isNaN(d.getTime())?d.toLocaleString("hi-IN"):"—";};
+const dateText=v=>{const d=v?.toDate?v.toDate():v instanceof Date?v:null;return d&&!Number.isNaN(d.getTime())?d.toLocaleDateString("en-IN"):"—";};
+const dateTimeText=v=>{const d=v?.toDate?v.toDate():v instanceof Date?v:null;return d&&!Number.isNaN(d.getTime())?d.toLocaleString("en-IN"):"—";};
 const indianMobileDigits=v=>{let n=String(v||"").replace(/\D/g,"");if(n.startsWith("0")&&n.length===11)n=n.slice(1);if(n.startsWith("91")&&n.length===12)n=n.slice(2);return n.length===10?n:"";};
 const normalizePhone=v=>{const n=indianMobileDigits(v);return n?"91"+n:"";};
 const escapeHtml=v=>String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll(String.fromCharCode(34),"&quot;").replaceAll(String.fromCharCode(39),"&#39;");
@@ -64,20 +64,20 @@ export default function App(){
  useEffect(()=>{let active=true;const checkInstalled=async()=>{const standalone=window.matchMedia?.("(display-mode: standalone)")?.matches||window.navigator.standalone===true;if(standalone){if(active)setAppInstalled(true);return;}try{const related=await navigator.getInstalledRelatedApps?.();if(active&&Array.isArray(related)&&related.some(app=>app.platform==="webapp"))setAppInstalled(true);}catch(e){console.warn("PWA install status check unavailable",e);}};const onPrompt=e=>{e.preventDefault();setInstallPrompt(e);};const onInstalled=()=>{setAppInstalled(true);setInstallPrompt(null);};const onVisible=()=>{if(document.visibilityState==="visible")checkInstalled();};window.addEventListener("beforeinstallprompt",onPrompt);window.addEventListener("appinstalled",onInstalled);document.addEventListener("visibilitychange",onVisible);checkInstalled();return()=>{active=false;window.removeEventListener("beforeinstallprompt",onPrompt);window.removeEventListener("appinstalled",onInstalled);document.removeEventListener("visibilitychange",onVisible);};},[]);
  function openWhatsAppApp(phone,message){setWhatsAppPhone(phone||"");setWhatsAppDraft(message);setError("");}
 function shareAdminSite(){
-  const message=`नमस्ते! 👋\n\nयह है MY SHOP — दुकानदारों के लिए बिल और हिसाब-किताब ऐप। 🛍️\n\nग्राहक के बिल, बिक्री, स्टॉक, खर्च और बकाया का हिसाब एक ही जगह रखें।\n\n📲 MY SHOP खोलें और INSTALL करें:\n${APP_URL}\n\nधन्यवाद! 🙏`;
+  const message=`Hello! 👋\n\nThis is MY SHOP — a billing and accounting app for shop owners. 🛍️\n\nManage customer bills, sales, stock, expenses, and outstanding balances in one place.\n\n📲 Open and install MY SHOP:\n${APP_URL}\n\nThank you!`;
   openWhatsAppApp("",message);
  }
  function shareSite(){
   const referralId=String(shop?.referralId||"").trim();
   const referralLink=referralId?APP_URL+"/?ref="+encodeURIComponent(referralId)+"&refUid="+encodeURIComponent(user?.uid||""):APP_URL+"/";
   const referralLine=referralId?"\n\nReferral ID: "+referralId:"";
-  const message=`नमस्ते! 👋\n\nयह है MY SHOP — दुकानदारों के लिए आसान ऐप। 🛍️\n\nइस ऐप से आप ग्राहक का बिल बना सकते हैं, स्टॉक और बिक्री का हिसाब रख सकते हैं तथा बकाया देख सकते हैं.${referralLine}\n\n📲 MY SHOP खोलें और INSTALL करें:\n${referralLink}\n\nधन्यवाद! 🙏`;
+  const message=`Hello! 👋\n\nThis is MY SHOP — an easy app for shop owners. 🛍️\n\nCreate customer bills, track stock and sales, and manage outstanding balances.${referralLine}\n\n📲 Open and install MY SHOP:\n${referralLink}\n\nThank you!`;
   openWhatsAppApp("",message);
  }
  function shareReferral(){
   if(!user||isAdmin||shop?.status!=="APPROVED"||!shop?.referralId){setError("आपकी Referral ID अभी उपलब्ध नहीं है। Admin से संपर्क करें।");return;}
   const link=APP_URL+"/?ref="+encodeURIComponent(shop.referralId)+"&refUid="+encodeURIComponent(user.uid);
-  const message=`नमस्ते! 🙏\n\nमेरी MY SHOP Referral ID: ${shop.referralId}\n\nइस लिंक से अपनी दुकान रजिस्टर करें:\n${link}\n\nAdmin की मंज़ूरी के बाद मुझे 30 दिन का अतिरिक्त लाभ मिलेगा।`;
+  const message=`Hello! 🙏\n\nMy MY SHOP Referral ID: ${shop.referralId}\n\nRegister your shop using this link:\n${link}\n\nI will receive 30 bonus days after Admin approval.`;
   openWhatsAppApp("",message);
  }
  async function installApp(){if(!installPrompt){setInstallHelp(true);return;}try{installPrompt.prompt();const choice=await installPrompt.userChoice;if(choice?.outcome==="accepted")setAppInstalled(true);else if(choice?.outcome==="dismissed")setInstallHelp(true);}catch(error){console.warn("MY SHOP install prompt unavailable:",error);setInstallHelp(true);}finally{setInstallPrompt(null);}}

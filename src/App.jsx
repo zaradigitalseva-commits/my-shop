@@ -557,7 +557,103 @@ function startEditBill(b){
   const textMessage=billText(b);
   openWhatsAppApp(phone,textMessage,b);
  }
- function printBill(b,paper="normal"){
+ async function downloadBillPdf(b){
+  try{
+    const items=Array.isArray(b.items)&&b.items.length?b.items:[{itemName:b.itemName||"Product",qty:b.qty||1,price:b.price||0,amount:Number(b.qty||1)*Number(b.price||0)}];
+    const pageWidth=1240,pageHeight=1754,margin=72,contentWidth=pageWidth-margin*2;
+    const pages=[];
+    let canvas,ctx,y;
+    const makePage=()=>{
+      canvas=document.createElement("canvas");
+      canvas.width=pageWidth;canvas.height=pageHeight;
+      ctx=canvas.getContext("2d");
+      ctx.fillStyle="#fff";ctx.fillRect(0,0,pageWidth,pageHeight);
+      ctx.fillStyle="#111";ctx.textBaseline="top";
+      ctx.textAlign="center";ctx.font="bold 46px Arial, sans-serif";
+      ctx.fillText(String(shop?.shopName||"MY SHOP"),pageWidth/2,54,{maxWidth:contentWidth});
+      ctx.font="bold 30px Arial, sans-serif";ctx.fillText("SALES INVOICE",pageWidth/2,116);
+      ctx.textAlign="left";ctx.font="24px Arial, sans-serif";
+      ctx.fillText("Bill No.: "+String(b.billNo||"—"),margin,178);
+      ctx.textAlign="right";ctx.fillText("Date: "+String(dateText(b.createdAt)),pageWidth-margin,178);
+      ctx.textAlign="left";ctx.fillText("Customer: "+String(b.customerName||"—"),margin,224);
+      ctx.fillText("Mobile: "+String(b.customerMobile||"—"),margin,262);
+      y=326;
+      drawTableHeader();
+      pages.push(canvas);
+    };
+    const drawTableHeader=()=>{
+      const cols=[margin,margin+70,margin+590,margin+820,margin+1030,pageWidth-margin];
+      ctx.fillStyle="#eef2f7";ctx.fillRect(margin,y,contentWidth,54);
+      ctx.fillStyle="#111";ctx.font="bold 20px Arial, sans-serif";
+      const labels=["No.","Product / Service","Quantity","Rate (₹)","Total (₹)"];
+      for(let i=0;i<labels.length;i++)ctx.fillText(labels[i],cols[i]+10,y+15);
+      ctx.strokeStyle="#333";ctx.lineWidth=2;ctx.strokeRect(margin,y,contentWidth,54);
+      y+=54;
+    };
+    const wrap=(value,maxWidth,font)=>{
+      ctx.font=font;
+      const words=String(value??"—").split(/\s+/);const lines=[];let line="";
+      for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}else line=test;}
+      if(line)lines.push(line);return lines.length?lines:["—"];
+    };
+    makePage();
+    for(let i=0;i<items.length;i++){
+      const item=items[i],name=String(item.itemName||"Product");
+      const qty=String(item.qty??"—")+" "+String(item.billUnit||(item.unit==="kg"?"Gram":"Piece"));
+      const rate="₹"+Number(item.price||0).toFixed(2);
+      const amount="₹"+Number(item.amount??(Number(item.qty||0)*Number(item.price||0))).toFixed(2);
+      const nameLines=wrap(name,490,"20px Arial, sans-serif");
+      const qtyLines=wrap(qty,205,"18px Arial, sans-serif");
+      const rowHeight=Math.max(58,nameLines.length*25+22,qtyLines.length*23+22);
+      if(y+rowHeight>pageHeight-150){makePage();}
+      ctx.strokeStyle="#c5cbd3";ctx.lineWidth=1;ctx.strokeRect(margin,y,contentWidth,rowHeight);
+      const x=[margin+10,margin+80,margin+600,margin+830,margin+1040];
+      ctx.fillStyle="#111";ctx.font="18px Arial, sans-serif";ctx.textAlign="left";ctx.fillText(String(i+1),x[0],y+18);
+      ctx.font="20px Arial, sans-serif";nameLines.forEach((line,j)=>ctx.fillText(line,x[1],y+13+j*25,{maxWidth:500}));
+      ctx.font="18px Arial, sans-serif";qtyLines.forEach((line,j)=>ctx.fillText(line,x[2],y+16+j*23,{maxWidth:210}));
+      ctx.textAlign="left";ctx.fillText(rate,x[3],y+18,{maxWidth:190});ctx.fillText(amount,x[4],y+18,{maxWidth:185});
+      y+=rowHeight;
+    }
+    const totals=[
+      ["Subtotal","₹"+(Number(b.total||0)+Number(b.discount||0)).toFixed(2)],
+      ["Discount","₹"+Number(b.discount||0).toFixed(2)],
+      ["Amount Due","₹"+Number(b.total||0).toFixed(2)],
+      ["Paid","₹"+Number(b.paid||0).toFixed(2)],
+      ["Balance Due","₹"+Number(billDue(b)||0).toFixed(2)]
+    ];
+    if(y+totals.length*48+100>pageHeight-70)makePage();
+    y+=30;ctx.textAlign="left";ctx.font="bold 22px Arial, sans-serif";
+    for(const [label,value] of totals){ctx.fillStyle=label==="Balance Due"?"#111":"#333";ctx.fillText(label,margin+650,y);ctx.textAlign="right";ctx.fillText(value,pageWidth-margin,y);ctx.textAlign="left";ctx.strokeStyle="#d4d8de";ctx.beginPath();ctx.moveTo(margin+640,y+36);ctx.lineTo(pageWidth-margin,y+36);ctx.stroke();y+=48;}
+    ctx.textAlign="center";ctx.font="20px Arial, sans-serif";ctx.fillStyle="#555";ctx.fillText("Thank you for your business. Please visit again.",pageWidth/2,Math.min(y+55,pageHeight-55));
+    const enc=new TextEncoder(),parts=[],offsets=[0];let length=0;
+    const add=(part)=>{const bytes=typeof part==="string"?enc.encode(part):part;parts.push(bytes);length+=bytes.length;};
+    const object=(id,body)=>{offsets[id]=length;add(id+" 0 obj\n"+body+"\nendobj\n");};
+    add("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+    const kids=pages.map((_,i)=>(3+i*3)+" 0 R").join(" ");
+    object(1,"<< /Type /Catalog /Pages 2 0 R >>");
+    object(2,"<< /Type /Pages /Kids ["+kids+"] /Count "+pages.length+" >>");
+    for(let i=0;i<pages.length;i++){
+      const pageId=3+i*3,contentId=pageId+1,imageId=pageId+2;
+      const jpeg=pages[i].toDataURL("image/jpeg",0.94).split(",")[1];
+      const binary=atob(jpeg),imageBytes=new Uint8Array(binary.length);
+      for(let j=0;j<binary.length;j++)imageBytes[j]=binary.charCodeAt(j);
+      object(pageId,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 "+imageId+" 0 R >> >> /Contents "+contentId+" 0 R >>");
+      const stream=enc.encode("q\n595 0 0 842 0 0 cm\n/Im0 Do\nQ");
+      offsets[contentId]=length;add(contentId+" 0 obj\n<< /Length "+stream.length+" >>\nstream\n");add(stream);add("\nendstream\nendobj\n");
+      offsets[imageId]=length;add(imageId+" 0 obj\n<< /Type /XObject /Subtype /Image /Width "+pageWidth+" /Height "+pageHeight+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+imageBytes.length+" >>\nstream\n");add(imageBytes);add("\nendstream\nendobj\n");
+    }
+    const xref=length,totalObjects=2+pages.length*3;
+    add("xref\n0 "+(totalObjects+1)+"\n0000000000 65535 f \n");
+    for(let id=1;id<=totalObjects;id++)add(String(offsets[id]).padStart(10,"0")+" 00000 n \n");
+    add("trailer\n<< /Size "+(totalObjects+1)+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF");
+    const pdf=new Blob(parts,{type:"application/pdf"}),url=URL.createObjectURL(pdf),link=document.createElement("a");
+    const safeNo=String(b.billNo||"bill").replace(/[^a-z0-9_-]/gi,"_");
+    link.href=url;link.download="MY-SHOP-Bill-"+safeNo+".pdf";document.body.appendChild(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }catch(error){console.error("PDF download failed",error);setError("PDF download failed. Please try again.");}
+}
+function printBill(b,paper="normal"){
+  if(paper==="pdf"){downloadBillPdf(b);return;}
   const items=Array.isArray(b.items)&&b.items.length?b.items:[{itemName:b.itemName||"Product",qty:b.qty||1,price:b.price||0,amount:Number(b.qty||1)*Number(b.price||0)}];
   const thermal=paper==="58";
   const w=window.open("","_blank",thermal?"width=380,height=700":"width=800,height=700");
@@ -600,7 +696,7 @@ function startEditBill(b){
 ["How can I collect the remaining payment later?","Open the relevant saved bill and use its remaining-payment option. Enter the amount received and save it; the payment is added to the bill's payment history with its date."],
 ["Where can I find all previous bills?","Open All Bills. You can search/filter bills using bill number, date or customer mobile number."],
 ["How do I print a bill?","Open the saved bill and tap Print Bill. The browser's print window will open; select your printer."],
-["How do I download a bill as PDF?","Tap PDF Download on that individual bill. The print window opens; choose Save as PDF in the browser. Each bill is downloaded separately."],
+["How do I download a bill as PDF?","Tap PDF Download on that individual bill. A PDF file downloads directly to your device. Each bill is downloaded separately."],
 ["How do I send a bill on WhatsApp?","Open the saved bill and tap WhatsApp. The WhatsApp message is addressed using the customer mobile number entered on that bill."],
 ["How do I add products and opening stock?","Open Products / Stock and add the product name, unit, purchase price, selling price and available stock. Save the product."],
 ["How does stock reduce after a sale?","When a bill containing stock products is saved, the sold quantity is deducted from that shop's available stock."],
@@ -627,7 +723,7 @@ function startEditBill(b){
 ["बचा हुआ भुगतान बाद में कैसे लें?","संबंधित सेव किए हुए बिल को खोलें और बाकी भुगतान दर्ज करने का विकल्प चुनें। मिली रकम भरकर सेव करें। भुगतान की तारीख हिस्ट्री में दर्ज होगी।"],
 ["सभी पुराने बिल कहाँ मिलेंगे?","सभी बिल खोलें। यहाँ बिल नंबर, तारीख या ग्राहक के मोबाइल नंबर से बिल खोज सकते हैं।"],
 ["बिल प्रिंट कैसे करें?","सेव किया हुआ बिल खोलें और Print Bill दबाएँ। ब्राउज़र की प्रिंट विंडो खुलेगी; अपना प्रिंटर चुनें।"],
-["बिल PDF में कैसे सेव करें?","उस बिल पर PDF डाउनलोड करें दबाएँ। प्रिंट विंडो खुलेगी; वहाँ Save as PDF चुनें। हर बिल अलग-अलग PDF में सेव होगा।"],
+["बिल PDF में कैसे सेव करें?","उस बिल पर PDF डाउनलोड करें दबाएँ। PDF फाइल सीधे आपके डिवाइस में डाउनलोड होगी। हर बिल अलग-अलग PDF में सेव होगा।"],
 ["WhatsApp पर बिल कैसे भेजें?","सेव किए हुए बिल को खोलें और WhatsApp दबाएँ। WhatsApp संदेश में उसी बिल में भरा ग्राहक का मोबाइल नंबर इस्तेमाल होगा।"],
 ["नया सामान और शुरुआती स्टॉक कैसे जोड़ें?","Products / Stock खोलें और सामान का नाम, इकाई, खरीद कीमत, बिक्री कीमत और उपलब्ध स्टॉक भरकर सेव करें।"],
 ["बिक्री होने पर स्टॉक कैसे कम होता है?","स्टॉक वाले सामान का बिल सेव होते ही बिकी हुई मात्रा दुकान के उपलब्ध स्टॉक से अपने-आप घट जाती है।"],
@@ -667,5 +763,5 @@ function startEditBill(b){
 }
 function Field({label,value,onChange,type="text",required=false}){return <label>{label}<input type={type} step={type==="number"?"any":undefined} value={value} onChange={e=>onChange(e.target.value)} required={required} min={type==="number"?"0":undefined}/></label>}
 function Stat({label,value,onClick}){return onClick?<button type="button" className="stat stat-action" onClick={onClick} aria-label={label+" की पूरी सूची खोलें"}><small>{label}</small><strong>{value}</strong><span className="stat-open-hint">पूरी सूची देखें ›</span></button>:<div className="stat"><small>{label}</small><strong>{value}</strong></div>}
-function BillList({bills,share,print,collect,edit,remove}){const [expandedBill,setExpandedBill]=useState("");if(!bills.length)return <p className="muted">अभी कोई बिल नहीं है।</p>;return <div className="bill-list">{bills.map(b=>{const expanded=expandedBill===b.id;return <div className="bill-row" key={b.id}><div><b>बिल नं. {b.billNo||"पुराना बिल"} · {b.customerName}</b><small>{Array.isArray(b.items)?b.items.map(x=>x.itemName+" × "+`${x.qty} ${x.billUnit||UNIT_CONFIG[x.unit]?.bill||(x.unit==="service"?"बार":"पीस")}`).join(", "):b.itemName} · {b.customerMobile}</small><small>{dateText(b.createdAt)}</small></div><div className={"bill-amount bill-amount-expandable"+(expanded?" is-expanded":"")} style={{minWidth:220,padding:12,borderRadius:14,background:"#f1f5f9",display:"flex",flexDirection:"column",alignItems:"stretch",gap:8}}><button type="button" className="bill-amount-toggle" style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:5,width:"100%",padding:4,border:0,background:"transparent",color:"inherit",cursor:"pointer",textAlign:"right"}} aria-expanded={expanded} onClick={()=>setExpandedBill(expanded?"":b.id)}><strong style={{fontSize:25,lineHeight:1.2,fontWeight:850}}>{money(b.total)}</strong><span style={{fontSize:16,fontWeight:750}}>जमा {money(b.paid)} · बाकी {money(billDue(b))}</span><small style={{fontSize:12,opacity:.8}}>{expanded?"बिल छोटा करें ▲":"पूरी जानकारी देखने के लिए दबाएँ ▼"}</small></button>{expanded&&<div className="bill-amount-details"><PaymentHistory bill={b}/><button className="link-btn" onClick={()=>print(b)}>PDF डाउनलोड करें</button><button className="link-btn" onClick={()=>print(b)}>Print Bill</button><button className="link-btn" onClick={()=>print(b,"58")}>58mm Thermal Print</button><button className="link-btn" onClick={()=>share(b)}>WhatsApp पर भेजें</button><button className="link-btn" onClick={()=>edit(b)}>बिल Edit</button><button className="link-btn" onClick={()=>remove(b)}>बिल Delete</button>{billDue(b)>0&&<button className="link-btn" onClick={()=>collect(b)}>बाकी भुगतान जमा करें</button>}</div>}</div></div>;})}</div>}
-function CustomerHistory({bills,collect,print}){const [search,setSearch]=useState("");const [selected,setSelected]=useState("");const customers=useMemo(()=>{const map=new Map();bills.forEach(b=>{const k=normalizePhone(b.customerMobile)||String(b.customerMobile||"—"),o=map.get(k)||{key:k,name:b.customerName,mobile:String(b.customerMobile||k),count:0,total:0,paid:0,due:0};o.count++;o.total+=Number(b.total||0);o.paid+=Number(b.paid||0);o.due+=billDue(b);map.set(k,o);});return [...map.values()].filter(c=>(c.name+" "+c.mobile).toLowerCase().includes(search.toLowerCase()));},[bills,search]);const detail=bills.filter(b=>(normalizePhone(b.customerMobile)||String(b.customerMobile||"—"))===selected);return <div className="card"><h2>ग्राहक हिस्ट्री</h2><input placeholder="नाम या मोबाइल से खोजें" value={search} onChange={e=>setSearch(e.target.value)}/>{customers.length?customers.map(c=><div key={c.key}><button className="customer-row customer-select" onClick={()=>setSelected(selected===c.key?"":c.key)}><span><b>{c.name}</b><small>{c.mobile} · {c.count} बिल</small></span><span><b>बिक्री {money(c.total)}</b><small>जमा {money(c.paid)} · बाकी {money(c.due)}</small></span></button>{selected===c.key&&<div className="customer-bills"><b>इस ग्राहक के सभी बिल</b>{detail.map(b=><div className="bill-row" key={b.id}><div><b>बिल नं. {b.billNo||"पुराना बिल"}</b><small>{dateText(b.createdAt)} · {Array.isArray(b.items)?b.items.map(x=>x.itemName+" × "+`${x.qty} ${x.billUnit||UNIT_CONFIG[x.unit]?.bill||"पीस"}`).join(", "):b.itemName+" · मात्रा "+b.qty}</small></div><div className="bill-amount"><b>{money(b.total)}</b><small>जमा {money(b.paid)} · बाकी {money(billDue(b))}</small><PaymentHistory bill={b}/><button className="link-btn" onClick={()=>print(b)}>PDF डाउनलोड करें</button><button className="link-btn" onClick={()=>print(b)}>Print Bill</button>{billDue(b)>0&&<button className="link-btn" onClick={()=>collect(b)}>बाकी भुगतान जमा करें</button>}</div></div>)}</div>}</div>):<p className="muted">ग्राहक नहीं मिला।</p>}</div>}
+function BillList({bills,share,print,collect,edit,remove}){const [expandedBill,setExpandedBill]=useState("");if(!bills.length)return <p className="muted">अभी कोई बिल नहीं है।</p>;return <div className="bill-list">{bills.map(b=>{const expanded=expandedBill===b.id;return <div className="bill-row" key={b.id}><div><b>बिल नं. {b.billNo||"पुराना बिल"} · {b.customerName}</b><small>{Array.isArray(b.items)?b.items.map(x=>x.itemName+" × "+`${x.qty} ${x.billUnit||UNIT_CONFIG[x.unit]?.bill||(x.unit==="service"?"बार":"पीस")}`).join(", "):b.itemName} · {b.customerMobile}</small><small>{dateText(b.createdAt)}</small></div><div className={"bill-amount bill-amount-expandable"+(expanded?" is-expanded":"")} style={{minWidth:220,padding:12,borderRadius:14,background:"#f1f5f9",display:"flex",flexDirection:"column",alignItems:"stretch",gap:8}}><button type="button" className="bill-amount-toggle" style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:5,width:"100%",padding:4,border:0,background:"transparent",color:"inherit",cursor:"pointer",textAlign:"right"}} aria-expanded={expanded} onClick={()=>setExpandedBill(expanded?"":b.id)}><strong style={{fontSize:25,lineHeight:1.2,fontWeight:850}}>{money(b.total)}</strong><span style={{fontSize:16,fontWeight:750}}>जमा {money(b.paid)} · बाकी {money(billDue(b))}</span><small style={{fontSize:12,opacity:.8}}>{expanded?"बिल छोटा करें ▲":"पूरी जानकारी देखने के लिए दबाएँ ▼"}</small></button>{expanded&&<div className="bill-amount-details"><PaymentHistory bill={b}/><button className="link-btn" onClick={()=>print(b,"pdf")}>PDF डाउनलोड करें</button><button className="link-btn" onClick={()=>print(b)}>Print Bill</button><button className="link-btn" onClick={()=>print(b,"58")}>58mm Thermal Print</button><button className="link-btn" onClick={()=>share(b)}>WhatsApp पर भेजें</button><button className="link-btn" onClick={()=>edit(b)}>बिल Edit</button><button className="link-btn" onClick={()=>remove(b)}>बिल Delete</button>{billDue(b)>0&&<button className="link-btn" onClick={()=>collect(b)}>बाकी भुगतान जमा करें</button>}</div>}</div></div>;})}</div>}
+function CustomerHistory({bills,collect,print}){const [search,setSearch]=useState("");const [selected,setSelected]=useState("");const customers=useMemo(()=>{const map=new Map();bills.forEach(b=>{const k=normalizePhone(b.customerMobile)||String(b.customerMobile||"—"),o=map.get(k)||{key:k,name:b.customerName,mobile:String(b.customerMobile||k),count:0,total:0,paid:0,due:0};o.count++;o.total+=Number(b.total||0);o.paid+=Number(b.paid||0);o.due+=billDue(b);map.set(k,o);});return [...map.values()].filter(c=>(c.name+" "+c.mobile).toLowerCase().includes(search.toLowerCase()));},[bills,search]);const detail=bills.filter(b=>(normalizePhone(b.customerMobile)||String(b.customerMobile||"—"))===selected);return <div className="card"><h2>ग्राहक हिस्ट्री</h2><input placeholder="नाम या मोबाइल से खोजें" value={search} onChange={e=>setSearch(e.target.value)}/>{customers.length?customers.map(c=><div key={c.key}><button className="customer-row customer-select" onClick={()=>setSelected(selected===c.key?"":c.key)}><span><b>{c.name}</b><small>{c.mobile} · {c.count} बिल</small></span><span><b>बिक्री {money(c.total)}</b><small>जमा {money(c.paid)} · बाकी {money(c.due)}</small></span></button>{selected===c.key&&<div className="customer-bills"><b>इस ग्राहक के सभी बिल</b>{detail.map(b=><div className="bill-row" key={b.id}><div><b>बिल नं. {b.billNo||"पुराना बिल"}</b><small>{dateText(b.createdAt)} · {Array.isArray(b.items)?b.items.map(x=>x.itemName+" × "+`${x.qty} ${x.billUnit||UNIT_CONFIG[x.unit]?.bill||"पीस"}`).join(", "):b.itemName+" · मात्रा "+b.qty}</small></div><div className="bill-amount"><b>{money(b.total)}</b><small>जमा {money(b.paid)} · बाकी {money(billDue(b))}</small><PaymentHistory bill={b}/><button className="link-btn" onClick={()=>print(b,"pdf")}>PDF डाउनलोड करें</button><button className="link-btn" onClick={()=>print(b)}>Print Bill</button>{billDue(b)>0&&<button className="link-btn" onClick={()=>collect(b)}>बाकी भुगतान जमा करें</button>}</div></div>)}</div>}</div>):<p className="muted">ग्राहक नहीं मिला।</p>}</div>}

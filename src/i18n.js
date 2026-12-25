@@ -380,13 +380,175 @@ Object.assign(HI_EN, {
 "अभी कोई Advertisement नहीं है। ऊपर से पहली Image जोड़ें।":"There are no advertisements yet. Add the first image above.",
 "अभी कोई LIVE दुकान नहीं है।":"There are no LIVE shops yet."
 });
+Object.assign(HI_EN, {
+"भुगतान की तारीख और हिसाब":"Payment Dates & History","शेयर":"Share","स्टॉक कम है":"Insufficient Stock","ठीक है":"OK",
+"आपकी दुकान का पूरा हिसाब, एक जगह":"All Your Shop Accounts in One Place",
+"बिल बनाएं, ग्राहक का बकाया देखें और बिक्री का रिकॉर्ड रखें।":"Create bills, track customer dues, and manage sales records.",
+"Google से Login करें":"Sign in with Google","सिर्फ Google Login उपलब्ध है।":"Google sign-in is the only available login method.",
+"सभी दुकानों और रजिस्ट्रेशन का नियंत्रण":"Manage All Shops and Registrations",
+"रिन्यूअल रिमाइंडर · अगले 2 दिन":"Renewal Reminders · Next 2 Days","Referral रिपोर्ट":"Referral Report",
+"सभी LIVE दुकानों की Referral ID और सुरक्षित public lookup रिकॉर्ड यहाँ से ठीक / sync करें।":"Repair or sync Referral IDs and secure public lookup records for all LIVE shops here.",
+"+30 दिन":"+30 Days","सफल रेफरल":"Successful Referrals","अभी कोई सफल रेफरल नहीं है।":"There are no successful referrals yet.",
+"किसने किसे जोड़ा है, कुल कितने लोग जोड़े हैं और सभी दुकानों की ID व WhatsApp जानकारी देखने के लिए नीचे बटन दबाएँ।":"Select the button below to see who referred whom, referral totals, shop IDs, and WhatsApp details.",
+"Referral Tracking · सभी रजिस्ट्रेशन":"Referral Tracking · All Registrations",
+"किस दुकान की Referral ID से किसने रजिस्ट्रेशन किया है। नई दुकान का रजिस्ट्रेशन होते ही यह सूची अपने-आप अपडेट होगी; Admin की मंज़ूरी पर स्थिति LIVE दिखेगी।":"See which shop's Referral ID was used for each registration. This list updates automatically when a shop registers; its status changes to LIVE after Admin approval.",
+"पुराने Referral रिकॉर्ड को ठीक करें":"Repair Previous Referral Records","तीनों जानकारी एक साथ भरें और एक बार बटन दबाएँ।":"Enter all three details and click the button once.",
+"नई दुकान का Shop ID / UID":"New Shop ID / UID","रेफर करने वाले दुकानदार का UID":"Referring Shop Owner UID",
+"किसने कितने लोगों को जोड़ा":"Referral Counts by Shop","रेफर करने वाली दुकान":"Referring Shop","मोबाइल / WhatsApp":"Mobile / WhatsApp","कुल लोग":"Total People",
+"अभी किसी Referral ID से रजिस्ट्रेशन नहीं मिला।":"No registrations have been found for any Referral ID yet.",
+"हर रेफरल रजिस्ट्रेशन का पूरा विवरण":"Full Details of Every Referral Registration","रेफर करने वाला":"Referrer","नई दुकान / मालिक":"New Shop / Owner",
+"नई दुकान की ID / UID":"New Shop ID / UID","रजिस्ट्रेशन तारीख":"Registration Date","स्थिति":"Status",
+"अभी Referral लिंक से कोई नई दुकान रजिस्टर नहीं हुई है।":"No new shops have registered through a referral link yet.",
+"Referral रिकॉर्ड":"Referral Records","Redeem भुगतान":"Redemption Payments","अवधि में Add किए दिन":"Days Added to Membership",
+"दुकानदारों के Redeem अनुरोध, भुगतान और हिस्ट्री का पूरा हिसाब।":"Manage shop owners' redemption requests, payments, and history.",
+"सभी भुगतान":"All Payments","केवल Pending":"Pending Only","केवल Paid":"Paid Only","दुकानदार / दुकान":"Shop Owner / Shop",
+"मोबाइल":"Mobile","Redeem दिन":"Redeemed Days","रकम":"Amount","अनुरोध तारीख":"Request Date","भुगतान Action":"Payment Action",
+"WhatsApp संपर्क":"Contact on WhatsApp","भुगतान दर्ज करें":"Record Payment","✓ भुगतान दर्ज":"✓ Payment Recorded",
+"इस फ़िल्टर में कोई Redeem अनुरोध नहीं मिला।":"No redemption requests match this filter.",
+"Referral अवधि में जोड़े गए दिन":"Referral Days Added to Membership","अभी तक कोई Referral अवधि Add नहीं की गई।":"No referral days have been added to a membership yet.",
+"अभी किसी दुकान ने Referral अवधि Add नहीं की है।":"No shop has added referral days to its membership yet.",
+"दुकान प्रबंधन":"Shop Management","सभी दुकानें":"All Shops","मंज़ूरी बाकी":"Awaiting Approval","LIVE दुकानें":"LIVE Shops",
+"सभी बंद दुकानें":"All Suspended Shops","अभी कोई रजिस्ट्रेशन नहीं है। दुकान रजिस्टर होने पर यहाँ दिखाई देगी।":"There are no registrations yet. Registered shops will appear here.",
+"दुकान / मालिक / ID":"Shop / Owner / ID","संपर्क":"Contact","पता":"Address","स्थिति / अवधि":"Status / Duration",
+"प्रकार: सर्विस":"Type: Service","सेवाओं की सूची: उपलब्ध नहीं":"Service List: Not Available","LIVE अवधि":"LIVE Duration",
+"30 दिन":"30 Days","60 दिन":"60 Days","90 दिन":"90 Days","180 दिन":"180 Days","365 दिन":"365 Days",
+"LIVE करें":"Activate","अवधि बढ़ाएँ":"Extend Duration","अवधि घटाएँ":"Reduce Duration","तारीख बदलें":"Change Date","फिर LIVE करें":"Reactivate",
+"इस खोज में कोई दुकान नहीं मिली।":"No shops match this search.",
+"भुगतान और सदस्यता":"Payments & Membership",
+"कोई Online Payment, UPI, QR या Payment Gateway नहीं है। भुगतान WhatsApp पर लिया जाएगा। भुगतान मिलने के बाद Admin दुकान को LIVE करेगा और अवधि यहाँ से तय करेगा।":"There are no online payments, UPI, QR codes, or payment gateways. Payments are collected through WhatsApp. After receiving payment, Admin activates the shop and sets its membership duration here.",
+"दुकान का डेटा लोड नहीं हुआ":"Shop Data Could Not Be Loaded",
+"आपका रजिस्ट्रेशन सुरक्षित रखने के लिए अभी नया रजिस्ट्रेशन फॉर्म नहीं दिखाया जा रहा है। कनेक्शन ठीक होने पर दोबारा कोशिश करें।":"The registration form is temporarily hidden to protect your registration data. Check your connection and try again.",
+"अपनी दुकान रजिस्टर करें":"Register Your Shop","फॉर्म जमा होने के बाद Admin आपकी जानकारी जाँचकर दुकान को मंज़ूरी देगा।":"After you submit the form, Admin will review your details and approve the shop.",
+"दुकान का प्रकार":"Shop Type","किराना":"Grocery","कपड़े":"Clothing","हार्डवेयर":"Hardware","सर्विस":"Service","अन्य":"Other",
+"आप कौन-कौन सी सेवाएँ देते हैं और हर सेवा का चार्ज कितना है?":"Which services do you provide, and what is the charge for each service?",
+"यह सर्विस हटाएँ":"Remove This Service","+ दूसरी सर्विस जोड़ें":"+ Add Another Service","रजिस्ट्रेशन जमा करें":"Submit Registration",
+"सदस्यता समाप्त":"Membership Expired","Renewal आवश्यक है":"Renewal Required",
+"आपकी दुकान की अवधि समाप्त हो गई है। दोबारा LIVE कराने के लिए Admin से WhatsApp पर संपर्क करें।":"Your shop membership has expired. Contact Admin on WhatsApp to reactivate it.",
+"Admin से WhatsApp पर संपर्क करें":"Contact Admin on WhatsApp","रजिस्ट्रेशन प्राप्त हुआ":"Registration Received",
+"दुकान Active करें – ₹600":"Activate Shop – ₹600","स्थिति Refresh करें":"Refresh Status","दुकान का एक्सेस उपलब्ध नहीं है":"Shop Access Unavailable",
+"सदस्यता रिचार्ज":"Membership Renewal","अवधि बढ़ाने के लिए Admin से WhatsApp पर संपर्क करें।":"Contact Admin on WhatsApp to extend your membership.","Recharge करें":"Renew Membership",
+"दुकान की जानकारी":"Shop Information","प्रोफाइल सेव करें":"Save Profile","स्टॉक आने-जाने की हिस्ट्री":"Stock Movement History",
+"अभी स्टॉक हिस्ट्री उपलब्ध नहीं है। पुराने बदलावों की हिस्ट्री पीछे से नहीं बनाई गई है।":"No stock history is available yet. Previous movements are not created retroactively.",
+"मेरा Referral":"My Referral","यह आपकी दुकान की व्यक्तिगत Referral ID है।":"This is your shop's personal Referral ID.",
+"आपकी Referral ID":"Your Referral ID","मेरे Redeem अनुरोध":"My Redemption Requests","अवधि में जोड़े गए दिन":"Days Added to Membership",
+"अपनी Referral ID WhatsApp पर भेजें":"Share Your Referral ID on WhatsApp","मेरे Referral से रजिस्ट्रेशन":"Registrations from My Referrals",
+"अभी नई Referral लिंक से कोई रजिस्ट्रेशन नहीं मिला।":"No registrations have been received through your referral link yet.",
+"पुरानी मंज़ूर रेफरल हिस्ट्री":"Previous Approved Referral History","अभी कोई मंज़ूर रेफरल नहीं है।":"There are no approved referrals yet.",
+"हाल के बिल":"Recent Bills","क्र.":"No.","मात्रा":"Quantity","दर (₹)":"Rate (₹)","लागत (₹)":"Cost (₹)","कुल (₹)":"Total (₹)",
+"सर्विस चुनें":"Select Service","सामान चुनें":"Select Product","❌ हटाएँ":"❌ Remove","बिल सेव करें":"Save Bill","सभी बिल":"All Bills",
+"तारीख":"Date","दुकान का खर्च":"Shop Expenses","दुकान के किराये, बिजली, मजदूरी, परिवहन और अन्य खर्च यहाँ दर्ज करें। खर्च दर्ज करना वैकल्पिक है।":"Record rent, electricity, wages, transport, and other shop expenses here. Recording expenses is optional.",
+"खर्च की श्रेणी":"Expense Category","किराया":"Rent","बिजली":"Electricity","पानी":"Water","इंटरनेट":"Internet","फोन / मोबाइल रिचार्ज":"Phone / Mobile Recharge",
+"मजदूरी / कर्मचारी वेतन":"Wages / Employee Salary","परिवहन / माल ढुलाई":"Transport / Freight","पैकिंग सामग्री":"Packing Materials","मरम्मत":"Repairs","सफाई":"Cleaning",
+"चाय-नाश्ता / भोजन":"Refreshments / Meals","स्टेशनरी / प्रिंटिंग":"Stationery / Printing","बैंक / UPI शुल्क":"Bank / UPI Charges","लाइसेंस / सरकारी शुल्क":"Licences / Government Fees",
+"मार्केटिंग / विज्ञापन":"Marketing / Advertising","डिलीवरी खर्च":"Delivery Expenses","बीमा":"Insurance","उपकरण / मशीनरी":"Equipment / Machinery","नोट (वैकल्पिक)":"Note (Optional)",
+"खर्च सेव करें":"Save Expense","दर्ज खर्च":"Recorded Expenses","रद्द करें":"Cancel","अभी कोई खर्च दर्ज नहीं है।":"No expenses have been recorded yet.",
+"मुनाफा रिपोर्ट":"Profit Report","महीने के अनुसार रिपोर्ट। पुराने बिलों में खरीद कीमत सेव नहीं थी, इसलिए उनकी लागत अनुमान से नहीं जोड़ी गई है।":"Monthly report. Purchase costs were not recorded on older bills, so their costs are not estimated.",
+"रिपोर्ट का महीना":"Report Month","प्रोडक्ट किस हिसाब से बिकेगा?":"How will this product be sold?","पीस (Piece)":"Piece","किलो (KG)":"Kilogram (KG)","लीटर (Litre)":"Litre","मीटर (Meter)":"Meter","फीट (Feet)":"Feet","इंच (Inch)":"Inch","दर्जन (Dozen)":"Dozen","पैकेट (Packet)":"Packet","बॉक्स (Box)":"Box",
+"स्टॉक में जोड़ें":"Add to Stock","प्रोडक्ट खोलें ›":"Open Product ›","अभी कोई सामान नहीं जोड़ा गया।":"No products have been added yet.","बंद करें ✕":"Close ✕",
+"खरीद कीमत":"Purchase Price","बिक्री कीमत":"Selling Price","मौजूदा स्टॉक":"Current Stock","नया स्टॉक जोड़ें":"Add New Stock","स्टॉक बदलें":"Adjust Stock",
+"यहाँ लगाई गई Active Images LIVE दुकानदारों को Login के बाद Random Popup में दिखेंगी।":"Active images added here will appear as random pop-ups to LIVE shop owners after login.",
+"Advertisement का नाम":"Advertisement Title","Image अपने आप छोटी और Web-friendly बनेगी। अधिकतम मूल फाइल 10 MB।":"Images are automatically resized for the web. Maximum original file size: 10 MB.",
+"Image तैयार हो रही है…":"Preparing Image…","Image पर क्लिक करने का Link (वैकल्पिक)":"Link opened when image is clicked (optional)",
+"Edit रद्द करें":"Cancel Edit","सभी Advertisements":"All Advertisements","अभी कोई Advertisement नहीं है। ऊपर से पहली Image जोड़ें।":"There are no advertisements yet. Add the first image above.",
+"भुगतान का तरीका":"Payment Method","अवधि":"Duration","तरीका / UTR":"Method / UTR","दर्ज करने वाला":"Recorded By",
+"इस दुकान का Membership Payment Ledger अभी खाली है।":"This shop's Membership Payment Ledger is empty.",
+"भुगतान हिस्ट्री सुरक्षित रहेगी और स्टॉक नहीं बदलेगा।":"Payment history will be preserved and stock will not change.",
+"+ सर्विस जोड़ें":"+ Add Service","समाप्ति तारीख बदलें":"Change Expiry Date","नई समाप्ति तारीख":"New Expiry Date",
+"चुनी गई तारीख के दिन रात 11:59 बजे तक दुकान LIVE रहेगी। तारीख बदलने से पहले पुष्टि माँगी जाएगी।":"The shop will remain LIVE until 11:59 PM on the selected date. Confirmation is required before changing the date.",
+"सामान":"Product","मात्रा की इकाई":"Quantity Unit","पहले सामान चुनें":"Select a product first","यह सामान हटाएँ":"Remove This Product","+ सामान जोड़ें":"+ Add Product",
+"नया बिल कुल सामान/छूट के आधार पर सेव होगा।":"The new bill will be saved using the item total and discount.",
+"आपके लिए खास सूचना":"A Special Notice for You","दूसरी Image":"Another Image","बंद करें":"Close","Image पर क्लिक करके Link खोलें।":"Click the image to open its link.",
+"WhatsApp पर भेजें":"Send on WhatsApp","मोबाइल नंबर डालें, फिर नीचे WhatsApp बटन दबाएँ।":"Enter a mobile number, then select the WhatsApp button below.",
+"WhatsApp मोबाइल नंबर":"WhatsApp Mobile Number","WhatsApp खोलें और भेजें":"Open WhatsApp and Send","कृपया सही मोबाइल नंबर दर्ज करें।":"Enter a valid mobile number.",
+"फोन में ऐप इंस्टॉल करें":"Install the App on Your Phone","ऊपर ⋮ मेन्यू खोलें और “Install app” या “Add to Home screen” दबाएँ।":"Open the ⋮ menu and select “Install app” or “Add to Home screen.”",
+"मेन्यू खोलें → “Add page to” → “Home screen” चुनें।":"Open the menu → select “Add page to” → “Home screen.”",
+"Share बटन दबाएँ → “Add to Home Screen” चुनें।":"Select Share → “Add to Home Screen.”",
+"अगर विकल्प नहीं दिखता, तो Chrome/Safari में सीधे MY SHOP वेबसाइट खोलें, ब्राउज़र अपडेट करें और दोबारा कोशिश करें। कुछ ब्राउज़र या फोन में इंस्टॉल विकल्प उपलब्ध नहीं होता।":"If the option is not visible, open MY SHOP directly in Chrome or Safari, update your browser, and try again. Some browsers or phones do not support installation.",
+"समझ गया":"Got it","MY SHOP मोबाइल ऐप":"MY SHOP Mobile App","पूरी सूची देखें ›":"View Full List ›","अभी कोई बिल नहीं है।":"There are no bills yet.",
+"PDF डाउनलोड करें":"Download PDF","बिल Edit":"Edit Bill","बिल Delete":"Delete Bill","बाकी भुगतान जमा करें":"Collect Remaining Payment",
+"ग्राहक हिस्ट्री":"Customer History","इस ग्राहक के सभी बिल":"All bills for this customer","ग्राहक नहीं मिला।":"No customer found.",
+"पुराने बिल का भुगतान सेव हो गया।":"Payment for the previous bill was saved.",
+"रजिस्ट्रेशन सफल":"Registration Successful","नई दुकान का UID":"New Shop UID","Referrer नहीं मिला":"Referrer not found",
+"दुकान का रिकॉर्ड नहीं मिला।":"Shop record not found.","दुकान का नाम भरें।":"Enter the shop name.","मालिक का नाम भरें।":"Enter the owner name.",
+"दुकान, मालिक और सही 10 अंकों का भारतीय मोबाइल नंबर भरें।":"Enter the shop name, owner name, and a valid 10-digit Indian mobile number.",
+"प्रोफाइल सेव नहीं हुई: ":"Could not save profile: ","दुकान का खर्च लोड नहीं हुआ: ":"Could not load shop expenses: ",
+"दुकान का खर्च सेव नहीं हुआ: ":"Could not save shop expense: ","स्टॉक हिस्ट्री लोड नहीं हुई: ":"Could not load stock history: ",
+"Referral सूची लोड नहीं हुई: ":"Could not load referral list: ","दुकान की स्थिति अपडेट नहीं हो पाई। ":"Could not update shop status: ",
+"ग्राहक का नाम भरें।":"Enter the customer name.","ग्राहक का WhatsApp नंबर सही करें।":"Enter a valid customer WhatsApp number.",
+"कृपया सही 10 अंकों का WhatsApp नंबर भरें। गलत नंबर होने पर बिल सेव नहीं होगा।":"Enter a valid 10-digit WhatsApp number. The bill cannot be saved with an invalid number.",
+"हर पंक्ति में सामान चुनें।":"Select a product in every row.","हर पंक्ति में सही सर्विस चुनें।":"Select a valid service in every row.",
+"का स्टॉक कम है।":"has insufficient stock.","स्टॉक शून्य या उससे अधिक होना चाहिए।":"Stock must be zero or greater.",
+"नया स्टॉक 0 से अधिक होना चाहिए।":"New stock must be greater than zero.","सामान की जानकारी सही भरें।":"Enter valid product details.",
+"सामान अपडेट हो गया।":"Product updated.","सामान हटाया गया।":"Product removed.",
+"बिल नहीं मिला।":"Bill not found.","भुगतान बाकी राशि से अधिक नहीं हो सकता।":"Payment cannot exceed the outstanding balance.",
+"कृपया सही भुगतान राशि लिखें।":"Enter a valid payment amount.","बिल पहले ही हटाया जा चुका है।":"This bill has already been deleted.",
+"बिल का स्टॉक रिकॉर्ड अधूरा या गलत है; कोई बदलाव नहीं किया गया।":"The bill's stock record is incomplete or invalid. No changes were made.",
+"बिल सेव नहीं हुआ। मात्रा कम करके दोबारा कोशिश करें।":"The bill was not saved. Reduce the quantity and try again.",
+"चुना हुआ सामान स्टॉक में नहीं मिला।":"The selected product was not found in stock.",
+"का स्टॉक रिकॉर्ड सही नहीं है। पहले Products / Stock में स्टॉक ठीक करें।":"has an invalid stock record. Correct the stock in Products / Stock first.",
+"इस सर्विस बिल में भुगतान दर्ज है। भुगतान इतिहास सुरक्षित रखने के लिए इसे Delete नहीं किया जा सकता।":"This service bill has recorded payments and cannot be deleted to preserve payment history.",
+"यह सर्विस बिल हटाना चाहते हैं? यह कार्रवाई वापस नहीं होगी।":"Delete this service bill? This action cannot be undone.",
+"सर्विस बिल हटाया गया।":"Service bill deleted.","सर्विस बिल हटाया नहीं जा सका: ":"Could not delete service bill: ",
+"इस पुराने बिल में सामान की मात्रा का पूरा और सही स्टॉक रिकॉर्ड नहीं है। गलत स्टॉक वापस जोड़ने से बचाने के लिए Delete उपलब्ध नहीं है।":"This older bill does not have a complete and valid stock record. Delete is disabled to prevent incorrect stock restoration.",
+"इस बिल में भुगतान दर्ज है। भुगतान इतिहास सुरक्षित रखने के लिए इसे Delete नहीं किया जा सकता। जरूरत हो तो बिल Edit करें।":"This bill has recorded payments and cannot be deleted to preserve payment history. Edit the bill if needed.",
+"बिल हटाने पर इस बिल के सभी सामान स्टॉक में वापस जुड़ेंगे। यह कार्रवाई वापस नहीं होगी। क्या जारी रखें?":"Deleting this bill will return all its products to stock. This action cannot be undone. Continue?",
+"बिल का स्टॉक रिकॉर्ड अधूरा या गलत है; कोई बदलाव नहीं किया गया।":"The bill's stock record is incomplete or invalid. No changes were made.",
+"इस सामान का स्टॉक पहले 0 करें। स्टॉक बचा होने पर सामान Delete नहीं किया जा सकता।":"Set this product's stock to 0 first. Products with remaining stock cannot be deleted.",
+"यह सामान पुराने बिलों में इस्तेमाल हुआ है। पुराने बिल और ग्राहक का हिसाब सुरक्षित रखने के लिए इसे Delete नहीं किया जा सकता। स्टॉक 0 करके इसे इस्तेमाल बंद कर सकते हैं।":"This product appears in previous bills. It cannot be deleted because bill and customer records must be preserved. Set its stock to 0 to stop using it.",
+"बिल जाँच पूरी नहीं हो सकी, इसलिए सामान Delete नहीं किया गया। इंटरनेट/Firebase कनेक्शन जाँचें। (":"Could not verify bills, so the product was not deleted. Check your internet/Firebase connection. (",
+"खर्च सेव नहीं हुआ: ":"Could not save expense: ","यह खर्च रद्द करना चाहते हैं? रिकॉर्ड हिस्ट्री में सुरक्षित रहेगा और मुनाफा रिपोर्ट से हट जाएगा।":"Cancel this expense? It will remain in history and be excluded from the profit report.",
+"खर्च रद्द किया गया; पुराना रिकॉर्ड सुरक्षित है।":"Expense cancelled; the original record is preserved.",
+"नया स्टॉक जोड़ दिया गया। तारीख अपने आप आज की सेव हुई।":"New stock added. Today's date was saved automatically.",
+"नया स्टॉक सेव नहीं हुआ: ":"Could not save new stock: ","स्टॉक अपडेट और हिस्ट्री सेव हो गई।":"Stock and movement history updated.",
+"तारीख सही नहीं है।":"Enter a valid date.","सदस्यता अवधि नहीं घटाई जा सकी: ":"Could not reduce membership duration: ",
+"समाप्ति तारीख नहीं बदली: ":"Could not change expiry date: ","बिल जाँच पूरी नहीं हो सकी":"Bill verification could not be completed",
+"Image 10 MB से छोटी होनी चाहिए।":"Image must be smaller than 10 MB.","Image का आकार कम नहीं हो पाया। छोटी Image चुनें।":"Could not reduce the image size. Choose a smaller image.",
+"दुकान का डेटा Firebase से नहीं मिल पाया। इंटरनेट/Firebase कनेक्शन जाँचकर फिर कोशिश करें। (":"Could not load shop data from Firebase. Check your internet/Firebase connection and try again. (",
+"दुकान का डेटा अभी नहीं मिला। इंटरनेट/Firebase कनेक्शन जाँचें। (":"Shop data is not available yet. Check your internet/Firebase connection. (",
+"नमस्ते Admin":"Hello Admin","दुकान:":"Shop:","मालिक:":"Owner:","मोबाइल:":"Mobile:","रेफर करने वाली दुकान":"Referring Shop",
+"नई दुकान":"New Shop","दुकान ":"Shop ","दुकान का ":"Shop ","दुकान की ":"Shop ","दुकान के ":"Shop ","दुकान में ":"in the shop ",
+"दुकानदार":"Shop Owner","दुकानदारों":"Shop Owners","मालिक ":"Owner ","समाप्ति तारीख":"Expiry Date","समाप्ति:":"Expiry:",
+"दिनों के लिए LIVE हो गई।":" is now LIVE for days.","Membership भुगतान":"Membership Payment","Ledger में दर्ज हुआ।":" recorded in the ledger.",
+"रेफर करने वाली दुकान के Referral बैलेंस में 30 दिन जुड़ गए हैं। वह Dashboard के Add Days बटन से अवधि बढ़ा सकती है।":"30 days have been added to the referring shop's Referral balance. The owner can extend membership using the Add Days button on the Dashboard.",
+"30 Referral दिन भी जोड़ दिए गए हैं।":"30 Referral days have also been added.",
+"किसी दूसरी दुकान से जुड़ी है।":"is linked to another shop.","की समाप्ति तारीख नहीं मिली।":"expiry date was not found.",
+"LIVE दुकानों के Referral lookup ठीक किए गए। नई Referral ID ":"Referral lookups repaired for LIVE shops. New Referral ID ",
+"दुकानों के लिए बनाई गई।":" created for shops.","Referral दिन आपकी दुकान की अवधि में जोड़ दिए गए हैं।":"Referral days have been added to your shop's membership.",
+"का Referral भुगतान Paid दर्ज हो गया।":"Referral payment marked as Paid.","भुगतान ":"Payment ","दर्ज हुआ। ":" recorded. ",
+"महीने की सदस्यता ":" months of membership ","तक बढ़ाई गई।":" extended until ","की नई समाप्ति तारीख ":"New expiry date for ","तय करें?":"Set this date?",
+"की समाप्ति तारीख ":"Expiry date for ","कर दी गई।":" updated.","इस दुकान की मौजूदा समाप्ति तारीख उपलब्ध नहीं है।":"The current expiry date for this shop is unavailable.",
+"की सदस्यता ":"Membership for ","महीने घटाकर नई समाप्ति तारीख ":" reduced by months. New expiry date ","करनी है?":"Confirm this change?",
+"महीने घटा दी गई। नई समाप्ति तारीख: ":" months reduced. New expiry date: ",
+"की मात्रा सही नहीं है।":"has an invalid quantity.","— उपलब्ध: ":"— Available: ","; बिल में माँगी गई मात्रा: ":"; requested in bill: ",
+"इन सामानों का स्टॉक कम है:\n":"Insufficient stock for these products:\n","\nबिल सेव नहीं हुआ। मात्रा कम करके दोबारा कोशिश करें।":"\nThe bill was not saved. Reduce the quantity and try again.",
+"का सामान स्टॉक में नहीं मिला।":"was not found in stock.","का स्टॉक कम है।":"has insufficient stock.",
+"नहीं मिला; बिल सुरक्षित रखा गया है।":"was not found; the bill has been preserved.",
+"का नया स्टॉक कितना है? (":"What is the new stock for ","कोई बदलाव नहीं किया गया।":"No changes were made.",
+"पुराने बिल का भुगतान सेव हो गया।":"Payment for the previous bill was saved.",
+"रजिस्ट्रेशन सफल":"Registration successful","नई दुकान का UID":"New Shop UID","Referrer नहीं मिला":"Referrer not found",
+"को ":" to ","भुगतान कर दिया है?":"has received the payment?","के लिए Renewal महीने चुनें":"Select renewal months for","के लिए अवधि घटाएँ":"Reduce membership duration for",
+"सर्विस ":"Service ","का नाम":"Name","नया बिल खोलें, ग्राहक का नाम और मोबाइल नंबर भरें, सामान या सर्विस जोड़ें, मात्रा और छूट भरें, मिली हुई रकम दर्ज करें और बिल सेव करें।":"Open New Bill, enter the customer's name and mobile number, add products or services, enter quantities and any discount, record the amount received, and save the bill.",
+"· बिल नं. ":"· Bill No. ","कुल रजिस्ट्रेशन":"Total Registrations","में भरें":"Enter",
+"जमा भुगतान (₹)":"Payment Received (₹)","· रद्द किया गया":"· Cancelled","खरीद कीमत (₹ / ":"Purchase Price (₹ / ","बिक्री कीमत ":"Selling Price ",
+"प्रति पीस":"per Piece","शुरुआती स्टॉक (":"Opening Stock (","Membership भुगतान दर्ज करें":"Record Membership Payment",
+"दिन LIVE अवधि":"Days LIVE Duration","महीने Renewal":"Months Renewal","दिन":"Days","महीने":"Months",
+"UTR नहीं":"No UTR","पुराना बिल":"Previous Bill","मात्रा (बार)":"Quantity (Times)",
+"सदस्यता समाप्ति तारीख बदलें":"Change Membership Expiry Date","की पूरी सूची खोलें":"Open full list for",
+"· मात्रा ":"· Quantity "
+});
+
 const EN_HI = Object.fromEntries(Object.entries(HI_EN).map(([hi,en]) => [en, hi]));
 const translateText = (value, language) => {
   const trimmed = value.trim();
   if (!trimmed) return value;
   const dictionary = language === "en" ? HI_EN : EN_HI;
   const translated = dictionary[trimmed];
-  return translated ? value.replace(trimmed, translated) : value;
+  if (translated) return value.replace(trimmed, translated);
+  if (language !== "en") return value;
+  let output = value;
+  const phrases = Object.entries(HI_EN).filter(([source]) => /[\\s:：/·()₹]/.test(source) && source.length >= 4).sort((a,b) => b[0].length-a[0].length);
+  for (const [source,target] of phrases) if (output.includes(source)) output = output.split(source).join(target);
+  return output;
 };
 export function applyLanguage(root, language) {
   if (!root) return;
@@ -396,7 +558,7 @@ export function applyLanguage(root, language) {
     const next = translateText(node.nodeValue || "", language);
     if (node.nodeValue !== next) node.nodeValue = next;
   }
-  const attrs = ["placeholder", "aria-label", "title"];
+  const attrs = ["placeholder", "aria-label", "title", "alt"];
   root.querySelectorAll("*").forEach(el => attrs.forEach(attr => {
     if (!el.hasAttribute(attr)) return;
     const current = el.getAttribute(attr);
@@ -408,7 +570,9 @@ export function observeLanguage(root, getLanguage) {
   if (!root) return () => {};
   const readLanguage = typeof getLanguage === "function" ? getLanguage : () => getLanguage;
   const observer = new MutationObserver(() => applyLanguage(root, readLanguage()));
-  observer.observe(root, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:["placeholder","aria-label","title"]});
+  observer.observe(root, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:["placeholder","aria-label","title","alt"]});
   applyLanguage(root, getLanguage());
   return () => observer.disconnect();
 }
+
+export function translateEnglish(value) { return translateText(String(value ?? ""), "en"); }

@@ -356,6 +356,30 @@ Object.assign(HI_EN, {
 "अभी कोई बिल नहीं है।":"There are no bills yet.","बिल नं. ":"Bill No. ","· बिल":"· Bill","बिक्री":"Sale","जमा":"Paid","बाकी":"Balance Due",
 "₹ जमा ·":"₹ paid ·","प्रति ":"per "
 });
+Object.assign(HI_EN, {
+"मोबाइल:":"Mobile:","कुल मिले:":"Total Earned:","अवधि में Add:":"Added to Membership:","बाकी:":"Remaining:",
+"+ दिन Add":"+ Days Added","नई समाप्ति:":"New Expiry:","प्रकार:":"Type:","Add Days ·":"Add Days ·",
+"खरीद":"Purchase","· बिक्री":"· Sale","बिल नं.":"Bill No.","बिल नं. बदलें":"Change Bill No.",
+"भुगतान हिस्ट्री सुरक्षित रहेगी।":"Payment history will be preserved.",
+"यह सामान हटाएँ":"Remove This Product","जमा · बाकी":"Paid · Balance Due","· बिल":"· Bill",
+"Redeem भुगतान":"Redemption Payments","अवधि में Add किए दिन":"Days Added to Membership",
+"दुकानें":"Shops","सभी दुकानें":"All Shops","सभी बंद दुकानें":"All Suspended Shops",
+"दुकान / मालिक / ID":"Shop / Owner / ID","मंज़ूरी बाकी":"Awaiting Approval","LIVE दुकानें":"LIVE Shops",
+"क्र.":"No.","लागत (₹)":"Cost (₹)","दर (₹)":"Rate (₹)","मात्रा":"Quantity",
+"प्रोडक्ट किस हिसाब से बिकेगा?":"How will this product be sold?",
+"खरीद कीमत (₹)":"Purchase Price (₹)","बिक्री कीमत":"Selling Price",
+"मौजूदा स्टॉक:":"Current Stock:","प्रोडक्ट खोलें ›":"Open Product ›",
+"नया स्टॉक जोड़ें":"Add New Stock","स्टॉक बदलें":"Adjust Stock",
+"बंद करें":"Close","सामान":"Product","दिन":"Days",
+"कपड़े":"Clothing","किराना":"Grocery","मोबाइल":"Mobile","हार्डवेयर":"Hardware","सर्विस":"Service","अन्य":"Other",
+"कुल बिक्री":"Total Sales","जमा राशि":"Amount Paid","कुल बकाया":"Total Due","कुल बिल":"Total Bills",
+"ग्राहक हिस्ट्री":"Customer History","मेरा Referral":"My Referral","दुकान प्रोफाइल":"Shop Profile",
+"स्टॉक हिस्ट्री":"Stock History","दुकान का खर्च":"Shop Expenses","मुनाफा रिपोर्ट":"Profit Report",
+"सभी बिल":"All Bills","नया बिल":"New Bill","Help / सहायता":"Help & Support","शेयर":"Share",
+"सिर्फ Google Login उपलब्ध है।":"Google sign-in is the only available login method.",
+"अभी कोई Advertisement नहीं है। ऊपर से पहली Image जोड़ें।":"There are no advertisements yet. Add the first image above.",
+"अभी कोई LIVE दुकान नहीं है।":"There are no LIVE shops yet."
+});
 const EN_HI = Object.fromEntries(Object.entries(HI_EN).map(([hi,en]) => [en, hi]));
 const translateText = (value, language) => {
   const trimmed = value.trim();

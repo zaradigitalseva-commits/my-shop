@@ -538,6 +538,15 @@ Object.assign(HI_EN, {
 "· मात्रा ":"· Quantity "
 });
 
+Object.assign(HI_EN, {
+  "दुकान":"Shop",
+  "।":".",
+  "ठीक है":"OK",
+  "का स्टॉक कम है":"has insufficient stock",
+  "दुकान का रिकॉर्ड नहीं मिला।":"Shop record not found.",
+  "आपका दुकान हिसाब-किताब":"Your Shop Billing & Accounts"
+});
+
 const EN_HI = Object.fromEntries(Object.entries(HI_EN).map(([hi,en]) => [en, hi]));
 const translateText = (value, language) => {
   const trimmed = value.trim();

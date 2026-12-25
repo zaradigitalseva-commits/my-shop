@@ -207,6 +207,39 @@ service cloud.firestore {
         ]);
       allow delete: if isAdmin();
 
+      // Shop-specific offers. The path itself scopes every offer to its owning shop.
+      match /offers/{offerId} {
+        allow read: if isAdmin() || shopIsApproved(shopId);
+        allow create: if shopIsApproved(shopId)
+          && request.resource.data.keys().hasAll(["title","description","validUntil","active","createdAt","updatedAt","createdBy"])
+          && request.resource.data.keys().hasOnly(["title","description","validUntil","active","createdAt","updatedAt","createdBy"])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 80
+          && request.resource.data.description is string
+          && request.resource.data.description.size() <= 500
+          && request.resource.data.validUntil is string
+          && (request.resource.data.validUntil == "" || request.resource.data.validUntil.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"))
+          && request.resource.data.active == true
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.createdBy == request.auth.uid;
+        allow update: if shopIsApproved(shopId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["title","description","validUntil","active","updatedAt"])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 80
+          && request.resource.data.description is string
+          && request.resource.data.description.size() <= 500
+          && request.resource.data.validUntil is string
+          && (request.resource.data.validUntil == "" || request.resource.data.validUntil.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"))
+          && request.resource.data.active is bool
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if shopIsApproved(shopId);
+      }
+
       // Bills: owners may create, edit and collect payments only with valid totals.
       match /bills/{billId} {
         allow read: if isAdmin() || shopIsApproved(shopId);

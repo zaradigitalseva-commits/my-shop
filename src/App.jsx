@@ -673,7 +673,7 @@ function printBill(b,paper="normal"){
   .totals{width:280px;margin:18px 0 0 auto}.totals div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #999;padding:7px}
   footer{text-align:center;margin-top:30px}
   ${thermalCss}
-  @media print{.print-action{display:none}body{min-height:0;padding:0;max-width:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+  @media print{.print-action{display:none}body{min-height:0;padding:0;max-width:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}}${thermal?"":"@media print{html{width:210mm!important}body{width:186mm!important;max-width:186mm!important;margin:0 auto!important;padding:10mm!important}table{width:100%!important}}"}
   </style></head><body><button class="print-action" type="button" onclick="window.print()">Print Bill</button><h2>${escapeHtml(shop?.shopName||"MY SHOP")}</h2>${thermal?'<p class="subtitle">Sales Invoice</p>':"<p>Sales Invoice</p>"}${thermal?thermalMeta:normalMeta}${thermal?'<div class="items-title">Item Details</div>':""}${itemMarkup}${totals}<footer class="${thermal?"thanks":""}">Thank you for your business. Please visit again.</footer><script>window.onload=()=>window.print()<\\/script></body></html>`);
   w.document.close();
   w.onload=()=>{w.focus();setTimeout(()=>{try{w.print();}catch(error){console.error("Print dialog failed",error);}},700);};

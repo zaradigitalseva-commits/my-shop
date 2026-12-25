@@ -546,8 +546,8 @@ const translateText = (value, language) => {
   if (translated) return value.replace(trimmed, translated);
   if (language !== "en") return value;
   let output = value;
-  const safeInlineWords = new Set([["दिन","Days"],["महीने","Months"],["बार","Times"],["पीस","Piece"],["ग्राम","Gram"],["किलो","Kilogram"],["लीटर","Litre"],["मीटर","Meter"],["फीट","Feet"],["इंच","Inch"],["दर्जन","Dozen"],["पैकेट","Packet"],["बॉक्स","Box"]].map(([source]) => source));
-  const phrases = Object.entries(HI_EN).filter(([source]) => (/[\\s:：/·()₹]/.test(source) && source.length >= 4) || safeInlineWords.has(source)).sort((a,b) => b[0].length-a[0].length);
+  const safeInlineWords = ["दिन","महीने","बार","पीस","ग्राम","किलो","लीटर","मीटर","फीट","इंच","दर्जन","पैकेट","बॉक्स"];
+  const phrases = Object.entries(HI_EN).filter(([source]) => (/[\s:：/·()₹]/.test(source) && source.length >= 4) || safeInlineWords.includes(source)).sort((a,b) => b[0].length-a[0].length);
   for (const [source,target] of phrases) if (output.includes(source)) output = output.split(source).join(target);
   return output;
 };

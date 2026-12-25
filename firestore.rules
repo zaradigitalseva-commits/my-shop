@@ -246,7 +246,7 @@ service cloud.firestore {
         allow create: if isAdmin() || (shopIsApproved(shopId)
           && request.resource.data.keys().hasOnly([
             "billNo","customerName","customerMobile","items","itemName","qty","price",
-            "discount","total","paid","due","paymentHistory","createdAt","createdBy","restoredAt"
+            "discount","discountType","discountValue","total","paid","due","paymentHistory","createdAt","createdBy","restoredAt"
           ])
           && request.resource.data.keys().hasAll([
             "billNo","customerName","customerMobile","items","discount","total","paid","due","paymentHistory","createdAt","createdBy"
@@ -261,6 +261,8 @@ service cloud.firestore {
           && request.resource.data.items.size() <= 100
           && request.resource.data.discount is number
           && request.resource.data.discount >= 0
+          && (!("discountType" in request.resource.data) || request.resource.data.discountType in ["percent","rupees"])
+          && (!("discountValue" in request.resource.data) || (request.resource.data.discountValue is number && request.resource.data.discountValue >= 0 && (request.resource.data.get("discountType","rupees") != "percent" || request.resource.data.discountValue <= 100)))
           && request.resource.data.total is number
           && request.resource.data.total >= 0
           && request.resource.data.paid is number
@@ -275,7 +277,7 @@ service cloud.firestore {
         allow update: if isAdmin() || (shopIsApproved(shopId)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             "customerName","customerMobile","items","itemName","qty","price","discount",
-            "total","paid","due","paymentHistory","updatedAt","restoredAt"
+            "total","paid","due","paymentHistory","discountType","discountValue","updatedAt","restoredAt"
           ])
           && request.resource.data.customerName is string
           && request.resource.data.customerName.size() > 0
@@ -287,6 +289,8 @@ service cloud.firestore {
           && (request.resource.data.updatedAt == request.time || request.resource.data.get("restoredAt", null) == request.time)
           && request.resource.data.discount is number
           && request.resource.data.discount >= 0
+          && (!("discountType" in request.resource.data) || request.resource.data.discountType in ["percent","rupees"])
+          && (!("discountValue" in request.resource.data) || (request.resource.data.discountValue is number && request.resource.data.discountValue >= 0 && (request.resource.data.get("discountType","rupees") != "percent" || request.resource.data.discountValue <= 100)))
           && request.resource.data.total is number
           && request.resource.data.total >= 0
           && request.resource.data.paid is number

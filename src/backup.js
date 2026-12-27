@@ -74,7 +74,7 @@ export async function downloadShopBackup(db, shopId, shop) {
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   return COLLECTIONS.reduce((sum, name) => sum + collections[name].length, 0);
 }
 

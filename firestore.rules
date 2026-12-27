@@ -570,6 +570,21 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Append-only audit trail for sensitive Super Admin actions.
+    match /adminAuditLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(["action","shopId","details","actorUid","actorEmail","createdAt"])
+        && request.resource.data.action is string
+        && request.resource.data.action.size() > 0
+        && request.resource.data.shopId is string
+        && request.resource.data.details is map
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorEmail == request.auth.token.email
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
     // All other collections are denied unless rules are added explicitly.
   }
 }

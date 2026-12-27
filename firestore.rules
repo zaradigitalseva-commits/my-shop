@@ -55,14 +55,18 @@ service cloud.firestore {
         && request.resource.data.mobile is string
         && request.resource.data.mobile.matches("[0-9]{10}")
         && request.resource.data.whatsapp is string
-        && request.resource.data.shopType is string
+        && request.resource.data.shopType in ["किराना", "कपड़े", "मोबाइल", "हार्डवेयर", "सर्विस", "अन्य"]
         && (
-          request.resource.data.shopType != "सर्विस"
+          (request.resource.data.shopType != "सर्विस"
+            && !("serviceName" in request.resource.data)
+            && !("serviceItems" in request.resource.data))
           || (
-            request.resource.data.serviceName is string
+            request.resource.data.shopType == "सर्विस"
+            && request.resource.data.serviceName is string
             && request.resource.data.serviceName.size() > 0
             && request.resource.data.serviceItems is list
             && request.resource.data.serviceItems.size() > 0
+            && request.resource.data.serviceItems.size() <= 50
           )
         )
         && request.resource.data.address is string

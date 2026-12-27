@@ -281,12 +281,13 @@ service cloud.firestore {
           && request.resource.data.due == request.resource.data.total - request.resource.data.paid
           && request.resource.data.paymentHistory is list
           && request.resource.data.paymentHistory.size() <= 100
-          && ((request.resource.data.paid == 0 && request.resource.data.paymentHistory.size() == 0)
-            || (request.resource.data.paid > 0 && request.resource.data.paymentHistory.size() == 1
-              && request.resource.data.paymentHistory[0].amount == request.resource.data.paid
-              && request.resource.data.paymentHistory[0].paidAt is timestamp
-              && request.resource.data.paymentHistory[0].recordedBy == request.auth.uid
-              && request.resource.data.paymentHistory[0].keys().hasOnly(["amount","paidAt","recordedBy"])))
+          && (request.resource.data.get("restoredAt", null) == request.time
+            || ((request.resource.data.paid == 0 && request.resource.data.paymentHistory.size() == 0)
+              || (request.resource.data.paid > 0 && request.resource.data.paymentHistory.size() == 1
+                && request.resource.data.paymentHistory[0].amount == request.resource.data.paid
+                && request.resource.data.paymentHistory[0].paidAt is timestamp
+                && request.resource.data.paymentHistory[0].recordedBy == request.auth.uid
+                && request.resource.data.paymentHistory[0].keys().hasOnly(["amount","paidAt","recordedBy"]))))
           && request.resource.data.createdAt is timestamp
           && request.resource.data.createdBy == request.auth.uid
           && (request.resource.data.createdAt == request.time || request.resource.data.get("restoredAt", null) == request.time));

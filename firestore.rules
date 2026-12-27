@@ -126,13 +126,22 @@ service cloud.firestore {
         && request.resource.data.ownerEmail == resource.data.ownerEmail
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           "shopName", "ownerName", "mobile", "whatsapp", "shopType",
-          "address", "city", "state", "profileUpdatedAt"
+          "serviceName", "serviceItems", "address", "city", "state", "profileUpdatedAt"
         ])
         && request.resource.data.shopName is string
         && request.resource.data.shopName.size() > 0
         && request.resource.data.ownerName is string
         && request.resource.data.mobile is string
         && request.resource.data.mobile.matches("[0-9]{10}")
+        && request.resource.data.shopType is string
+        && request.resource.data.shopType.size() > 0
+        && request.resource.data.shopType.size() <= 40
+        && (request.resource.data.shopType != "सर्विस"
+          || (request.resource.data.serviceName is string
+            && request.resource.data.serviceName.size() > 0
+            && request.resource.data.serviceItems is list
+            && request.resource.data.serviceItems.size() > 0
+            && request.resource.data.serviceItems.size() <= 50))
         && request.resource.data.profileUpdatedAt == request.time
       ) || (
         isShopOwner(shopId)

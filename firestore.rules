@@ -388,6 +388,7 @@ service cloud.firestore {
             "billId","billNo","createdAt","createdBy","restoredAt"
           ])
           && request.resource.data.productId is string
+          && request.resource.data.productId.size() > 0
           && request.resource.data.productName is string
           && request.resource.data.unit in ["piece","kg","liter","meter","feet","inch","dozen","packet","box"]
           && request.resource.data.oldStock is number
@@ -398,6 +399,8 @@ service cloud.firestore {
           && request.resource.data.reason in ["OPENING_STOCK","SALE","MANUAL_ADJUSTMENT","BILL_EDIT","BILL_DELETE_RETURN"]
           && request.resource.data.createdAt is timestamp
           && request.resource.data.createdBy == request.auth.uid
+          && (request.resource.data.get("restoredAt", null) == request.time
+            || getAfter(/databases/$(database)/documents/shops/$(shopId)/products/$(request.resource.data.productId)).data.stock == request.resource.data.newStock)
           && (request.resource.data.createdAt == request.time || request.resource.data.get("restoredAt", null) == request.time));
         allow update, delete: if isAdmin();
       }

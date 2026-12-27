@@ -281,6 +281,12 @@ service cloud.firestore {
           && request.resource.data.due == request.resource.data.total - request.resource.data.paid
           && request.resource.data.paymentHistory is list
           && request.resource.data.paymentHistory.size() <= 100
+          && ((request.resource.data.paid == 0 && request.resource.data.paymentHistory.size() == 0)
+            || (request.resource.data.paid > 0 && request.resource.data.paymentHistory.size() == 1
+              && request.resource.data.paymentHistory[0].amount == request.resource.data.paid
+              && request.resource.data.paymentHistory[0].paidAt is timestamp
+              && request.resource.data.paymentHistory[0].recordedBy == request.auth.uid
+              && request.resource.data.paymentHistory[0].keys().hasOnly(["amount","paidAt","recordedBy"])))
           && request.resource.data.createdAt is timestamp
           && request.resource.data.createdBy == request.auth.uid
           && (request.resource.data.createdAt == request.time || request.resource.data.get("restoredAt", null) == request.time));
@@ -315,11 +321,15 @@ service cloud.firestore {
           && request.resource.data.get("paymentHistory", []).size() <= 100
           && request.resource.data.get("paymentHistory", []).toSet().hasAll(resource.data.get("paymentHistory", []).toSet())
           && (
-            request.resource.data.paid == resource.data.paid
+            (request.resource.data.paid == resource.data.paid
+              && request.resource.data.get("paymentHistory", []).size() == resource.data.get("paymentHistory", []).size())
             || (
-              request.resource.data.get("paymentHistory", []).size() == resource.data.get("paymentHistory", []).size() + 1
+              request.resource.data.paid > resource.data.paid
+              && request.resource.data.get("paymentHistory", []).size() == resource.data.get("paymentHistory", []).size() + 1
               && request.resource.data.get("paymentHistory", [])[resource.data.get("paymentHistory", []).size()].amount == request.resource.data.paid - resource.data.paid
               && request.resource.data.get("paymentHistory", [])[resource.data.get("paymentHistory", []).size()].recordedBy == request.auth.uid
+              && request.resource.data.get("paymentHistory", [])[resource.data.get("paymentHistory", []).size()].paidAt is timestamp
+              && request.resource.data.get("paymentHistory", [])[resource.data.get("paymentHistory", []).size()].keys().hasOnly(["amount","paidAt","recordedBy"])
             )
           ));
         allow delete: if isAdmin() || (shopIsApproved(shopId)
@@ -492,10 +502,11 @@ service cloud.firestore {
       // Admin approval transactions must read the existing code (or confirm it is absent).
       allow get: if isAdmin() || (signedIn()
         && code.matches("MSHOP-[A-Z0-9]{8}")
-        && resource.data.referralCode == code
-        && resource.data.status == "APPROVED"
-        && resource.data.expiresAt is timestamp
-        && resource.data.expiresAt > request.time);
+        && (!exists(/databases/$(database)/documents/publicReferralCodes/$(code))
+          || (resource.data.referralCode == code
+            && resource.data.status == "APPROVED"
+            && resource.data.expiresAt is timestamp
+            && resource.data.expiresAt > request.time)));
       allow list: if false;
       allow create, update: if isAdmin()
         && request.resource.data.keys().hasOnly([

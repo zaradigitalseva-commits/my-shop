@@ -126,13 +126,22 @@ service cloud.firestore {
         && request.resource.data.ownerEmail == resource.data.ownerEmail
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           "shopName", "ownerName", "mobile", "whatsapp", "shopType",
-          "address", "city", "state", "profileUpdatedAt"
+          "serviceName", "serviceItems", "address", "city", "state", "profileUpdatedAt"
         ])
         && request.resource.data.shopName is string
         && request.resource.data.shopName.size() > 0
         && request.resource.data.ownerName is string
         && request.resource.data.mobile is string
         && request.resource.data.mobile.matches("[0-9]{10}")
+        && request.resource.data.shopType is string
+        && request.resource.data.shopType.size() > 0
+        && request.resource.data.shopType.size() <= 40
+        && (request.resource.data.shopType != "सर्विस"
+          || (request.resource.data.serviceName is string
+            && request.resource.data.serviceName.size() > 0
+            && request.resource.data.serviceItems is list
+            && request.resource.data.serviceItems.size() > 0
+            && request.resource.data.serviceItems.size() <= 50))
         && request.resource.data.profileUpdatedAt == request.time
       ) || (
         isShopOwner(shopId)
@@ -281,6 +290,13 @@ service cloud.firestore {
           && request.resource.data.due == request.resource.data.total - request.resource.data.paid
           && request.resource.data.paymentHistory is list
           && request.resource.data.paymentHistory.size() <= 100
+          && (request.resource.data.get("restoredAt", null) == request.time
+            || ((request.resource.data.paid == 0 && request.resource.data.paymentHistory.size() == 0)
+              || (request.resource.data.paid > 0 && request.resource.data.paymentHistory.size() == 1
+                && request.resource.data.paymentHistory[0].amount == request.resource.data.paid
+                && request.resource.data.paymentHistory[0].paidAt is timestamp
+                && request.resource.data.paymentHistory[0].recordedBy == request.auth.uid
+                && request.resource.data.paymentHistory[0].keys().hasOnly(["amount","paidAt","recordedBy"]))))
           && request.resource.data.createdAt is timestamp
           && request.resource.data.createdBy == request.auth.uid
           && (request.resource.data.createdAt == request.time || request.resource.data.get("restoredAt", null) == request.time));
@@ -315,11 +331,15 @@ service cloud.firestore {
           && request.resource.data.get("paymentHistory", []).size() <= 100
           && request.resource.data.get("paymentHistory", []).toSet().hasAll(resource.data.get("paymentHistory", []).toSet())
           && (
-            request.resource.data.paid == resource.data.paid
+            (request.resource.data.paid == resource.data.paid
+              && request.resource.data.get("paymentHistory", []).size() == resource.data.get("paymentHistory", []).size())
             || (
-              request.resource.data.get("paymentHistory", []).size() == resource.data.get("paymentHistory", []).size() + 1
+              request.resource.data.paid > resource.data.paid
+              && request.resource.data.get("paymentHistory", []).size() == resource.data.get("paymentHistory", []).size() + 1
               && request.resource.data.get("paymentHistory", [])[resource.data.get("paymentHistory", []).size()].amount == request.resource.data.paid - resource.data.paid
               && request.resource.data.get("paymentHistory", [])[resource.data.get("paymentHistory", []).size()].recordedBy == request.auth.uid
+              && request.resource.data.get("paymentHistory", [])[resource.data.get("paymentHistory", []).size()].paidAt is timestamp
+              && request.resource.data.get("paymentHistory", [])[resource.data.get("paymentHistory", []).size()].keys().hasOnly(["amount","paidAt","recordedBy"])
             )
           ));
         allow delete: if isAdmin() || (shopIsApproved(shopId)
@@ -368,6 +388,7 @@ service cloud.firestore {
             "billId","billNo","createdAt","createdBy","restoredAt"
           ])
           && request.resource.data.productId is string
+          && request.resource.data.productId.size() > 0
           && request.resource.data.productName is string
           && request.resource.data.unit in ["piece","kg","liter","meter","feet","inch","dozen","packet","box"]
           && request.resource.data.oldStock is number
@@ -378,6 +399,8 @@ service cloud.firestore {
           && request.resource.data.reason in ["OPENING_STOCK","SALE","MANUAL_ADJUSTMENT","BILL_EDIT","BILL_DELETE_RETURN"]
           && request.resource.data.createdAt is timestamp
           && request.resource.data.createdBy == request.auth.uid
+          && (request.resource.data.get("restoredAt", null) == request.time
+            || getAfter(/databases/$(database)/documents/shops/$(shopId)/products/$(request.resource.data.productId)).data.stock == request.resource.data.newStock)
           && (request.resource.data.createdAt == request.time || request.resource.data.get("restoredAt", null) == request.time));
         allow update, delete: if isAdmin();
       }
@@ -492,10 +515,11 @@ service cloud.firestore {
       // Admin approval transactions must read the existing code (or confirm it is absent).
       allow get: if isAdmin() || (signedIn()
         && code.matches("MSHOP-[A-Z0-9]{8}")
-        && resource.data.referralCode == code
-        && resource.data.status == "APPROVED"
-        && resource.data.expiresAt is timestamp
-        && resource.data.expiresAt > request.time);
+        && (!exists(/databases/$(database)/documents/publicReferralCodes/$(code))
+          || (resource.data.referralCode == code
+            && resource.data.status == "APPROVED"
+            && resource.data.expiresAt is timestamp
+            && resource.data.expiresAt > request.time)));
       allow list: if false;
       allow create, update: if isAdmin()
         && request.resource.data.keys().hasOnly([
@@ -556,6 +580,21 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
 
       allow delete: if isAdmin();
+    }
+
+    // Append-only audit trail for sensitive Super Admin actions.
+    match /adminAuditLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(["action","shopId","details","actorUid","actorEmail","createdAt"])
+        && request.resource.data.action is string
+        && request.resource.data.action.size() > 0
+        && request.resource.data.shopId is string
+        && request.resource.data.details is map
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorEmail == request.auth.token.email
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
     }
 
     // All other collections are denied unless rules are added explicitly.
